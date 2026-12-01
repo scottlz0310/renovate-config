@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- CodeQL の既定セットアップ移行に伴い無効化された `.github/workflows/codeql.yml` を削除した (#446)
+
 ### Added
 
 - `bunfig.toml` に最小リリース経過日数（3 日）を設定し、`docs/global-automerge.md` に bun / pnpm / Rust 別の前提設定を整理した。lock file maintenance を無人でマージするための前提条件 (#333)
