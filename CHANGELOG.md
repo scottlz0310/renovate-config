@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `presets/languages/android.json` の `Android Kotlin toolchain` グループに `com.google.dagger.**` / `com.google.dagger:**` と `org.jetbrains.kotlin:**` を追加し、Kotlin の `minor` / `major` 更新のみ `minimumReleaseAge: "14 days"` を設定した。Kotlin メタデータ版更新に伴う Hilt / KSP 側の追従遅れによる片上がり PR 失敗を抑止する
+
 - `presets/options/android-sdk.json` を Google 公式 SDK Repository XML（`repository2-3.xml`）参照へ切り替え、Android マイナー API レベル（`37.1` / `37.2` 等）と AGP 9 ブロック構文（`compileSdk { version = release(...) { minorApiLevel = ... } }`）の自動更新に対応した (#415)
   - 既存の整数代入形式（`compileSdk = 37` 等）との後方互換を維持し、マイナー版へ更新する際は AGP 9 ブロック構文へ自動変換する（AGP 8.13+ 前提）。メジャー `.0` 更新時は元の記法を維持し、既存ブロック更新時は行末コメントと改行コード（LF / CRLF）を保持する
   - `targetSdk` は引き続き現在の `compileSdk` のメジャー API レベル以下（整数版のみ）に制限して別 PR で提案する

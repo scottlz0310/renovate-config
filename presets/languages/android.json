@@ -43,9 +43,21 @@
 		{
 			"matchPackageNames": [
 				"org.jetbrains.kotlin.**",
-				"com.google.devtools.ksp**"
+				"org.jetbrains.kotlin:**",
+				"com.google.devtools.ksp**",
+				"com.google.dagger.**",
+				"com.google.dagger:**"
 			],
 			"groupName": "Android Kotlin toolchain"
+		},
+		{
+			"description": "Kotlin の minor/major 更新はメタデータ版が上がり Hilt/KSP 側の追従まで数日〜数週間の遅れが生じるため、待機期間を延長して片上がりを抑止する",
+			"matchPackageNames": [
+				"org.jetbrains.kotlin.**",
+				"org.jetbrains.kotlin:**"
+			],
+			"matchUpdateTypes": ["major", "minor"],
+			"minimumReleaseAge": "14 days"
 		},
 		{
 			"matchManagers": ["gradle-wrapper"],
