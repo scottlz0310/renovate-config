@@ -36,10 +36,6 @@ const toolchainRule = preset.packageRules.find(
 	(rule) => rule.groupName === "Android Kotlin toolchain",
 );
 
-const toolchainWaitRule = preset.packageRules.find(
-	(rule) => rule.minimumReleaseAge === "14 days",
-);
-
 async function resolveDefaultAndAndroid() {
 	const { config } = await resolveConfigPresets({
 		repository: "another-owner/android-app",
@@ -142,20 +138,10 @@ describe("Android プリセットの Kotlin / KSP / Hilt 連携ルール", () =>
 		expect(matched).toBe(expected);
 	});
 
-	it.each([
-		["org.jetbrains.kotlin.android", true],
-		["org.jetbrains.kotlin.plugin.compose", true],
-		["org.jetbrains.kotlin:kotlin-stdlib", true],
-		["com.google.devtools.ksp", true],
-		["com.google.devtools.ksp:symbol-processing-api", true],
-		["com.google.dagger:hilt-android", false],
-	])("Kotlin / KSP minor/major 14 日待機の対象 %s: %s", (pkg, expected) => {
-		expect(toolchainWaitRule).toBeDefined();
-		expect(toolchainWaitRule?.matchUpdateTypes).toEqual(["major", "minor"]);
-		const matched = toolchainWaitRule?.matchPackageNames?.some((pattern) =>
-			matchRegexOrGlob(pkg, pattern),
-		);
-		expect(matched).toBe(expected);
+	it("Android プリセット側に個別の minimumReleaseAge 上書きを持たない", () => {
+		expect(
+			preset.packageRules.some((rule) => rule.minimumReleaseAge !== undefined),
+		).toBe(false);
 	});
 });
 
@@ -192,49 +178,56 @@ describe("default + android 合成時の待機判定とブランチ生成の回�
 		GlobalConfig.reset();
 	});
 
-	it("公開後 5 日の Kotlin minor / KSP minor はどちらも保留され KSP が単独先行しない", async () => {
+	it("公開後 2 日の Kotlin / KSP / Hilt は default の 3 日待機によりすべて保留される", async () => {
 		const branches = await simulateBranches([
 			{
 				depName: "org.jetbrains.kotlin.android",
 				currentVersion: "2.4.21",
 				newVersion: "2.5.0",
 				updateType: "minor",
-				ageDays: 5,
+				ageDays: 2,
 			},
 			{
 				depName: "com.google.devtools.ksp",
 				currentVersion: "2.4.21-1.0.30",
 				newVersion: "2.5.0-1.0.31",
 				updateType: "minor",
-				ageDays: 5,
-			},
-		]);
-
-		expect(branches).toHaveLength(0);
-	});
-
-	it("公開後 15 日で Kotlin minor・KSP minor・Hilt patch が同一ブランチにまとまる", async () => {
-		const branches = await simulateBranches([
-			{
-				depName: "org.jetbrains.kotlin.android",
-				currentVersion: "2.4.21",
-				newVersion: "2.5.0",
-				updateType: "minor",
-				ageDays: 15,
-			},
-			{
-				depName: "com.google.devtools.ksp",
-				currentVersion: "2.4.21-1.0.30",
-				newVersion: "2.5.0-1.0.31",
-				updateType: "minor",
-				ageDays: 15,
+				ageDays: 2,
 			},
 			{
 				depName: "com.google.dagger:hilt-android",
 				currentVersion: "2.60.1",
 				newVersion: "2.60.2",
 				updateType: "patch",
-				ageDays: 15,
+				ageDays: 2,
+			},
+		]);
+
+		expect(branches).toHaveLength(0);
+	});
+
+	it("公開後 4 日で Kotlin minor・KSP minor・Hilt patch が同一ブランチにまとまる", async () => {
+		const branches = await simulateBranches([
+			{
+				depName: "org.jetbrains.kotlin.android",
+				currentVersion: "2.4.21",
+				newVersion: "2.5.0",
+				updateType: "minor",
+				ageDays: 4,
+			},
+			{
+				depName: "com.google.devtools.ksp",
+				currentVersion: "2.4.21-1.0.30",
+				newVersion: "2.5.0-1.0.31",
+				updateType: "minor",
+				ageDays: 4,
+			},
+			{
+				depName: "com.google.dagger:hilt-android",
+				currentVersion: "2.60.1",
+				newVersion: "2.60.2",
+				updateType: "patch",
+				ageDays: 4,
 			},
 		]);
 
@@ -243,33 +236,6 @@ describe("default + android 合成時の待機判定とブランチ生成の回�
 		const depNames = branches[0]?.upgrades.map((u) => u.depName).sort();
 		expect(depNames).toEqual([
 			"com.google.dagger:hilt-android",
-			"com.google.devtools.ksp",
-			"org.jetbrains.kotlin.android",
-		]);
-	});
-
-	it("公開後 5 日の Kotlin patch・KSP patch は 3 日待機を通過して同一ブランチにまとまる", async () => {
-		const branches = await simulateBranches([
-			{
-				depName: "org.jetbrains.kotlin.android",
-				currentVersion: "2.4.20",
-				newVersion: "2.4.21",
-				updateType: "patch",
-				ageDays: 5,
-			},
-			{
-				depName: "com.google.devtools.ksp",
-				currentVersion: "2.4.20-1.0.29",
-				newVersion: "2.4.21-1.0.30",
-				updateType: "patch",
-				ageDays: 5,
-			},
-		]);
-
-		expect(branches).toHaveLength(1);
-		expect(branches[0]?.groupName).toBe("Android Kotlin toolchain");
-		const depNames = branches[0]?.upgrades.map((u) => u.depName).sort();
-		expect(depNames).toEqual([
 			"com.google.devtools.ksp",
 			"org.jetbrains.kotlin.android",
 		]);
