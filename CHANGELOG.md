@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `presets/languages/android.json` の `Android Kotlin toolchain` グループに `com.google.dagger.**` / `com.google.dagger:**` と `org.jetbrains.kotlin:**` を追加して `separateMinorPatch: false` を設定し、Kotlin / KSP の `minor` / `major` 更新に `minimumReleaseAge: "14 days"` を揃えて設定した。Kotlin メタデータ版更新に伴う KSP 先行や Hilt 側の追従遅れによる片上がり PR 失敗を抑止する
+- `presets/languages/android.json` の `Android Kotlin toolchain` グループに `com.google.dagger.**` / `com.google.dagger:**` と `org.jetbrains.kotlin:**` を追加し、`separateMinorPatch: false` を設定した。待機期間は `presets/default.json` 共通の 3 日を維持しつつ、Kotlin・KSP・Hilt の更新が揃った際に同一ブランチへ統合されるようにした
 
 - `presets/options/android-sdk.json` を Google 公式 SDK Repository XML（`repository2-3.xml`）参照へ切り替え、Android マイナー API レベル（`37.1` / `37.2` 等）と AGP 9 ブロック構文（`compileSdk { version = release(...) { minorApiLevel = ... } }`）の自動更新に対応した (#415)
   - 既存の整数代入形式（`compileSdk = 37` 等）との後方互換を維持し、マイナー版へ更新する際は AGP 9 ブロック構文へ自動変換する（AGP 8.13+ 前提）。メジャー `.0` 更新時は元の記法を維持し、既存ブロック更新時は行末コメントと改行コード（LF / CRLF）を保持する
