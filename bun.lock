@@ -14,7 +14,7 @@
         "@vitest/coverage-v8": "^5.1.2",
         "ajv": "^8.20.0",
         "ajv-formats": "^3.0.1",
-        "knip": "^6.51.1",
+        "knip": "^6.52.0",
         "lefthook": "^2.3.1",
         "renovate": "^45.15.3",
         "tsx": "^4.23.15",
@@ -1002,7 +1002,7 @@
 
     "klona": ["klona@2.0.6", "", {}, "sha512-dhG34DXATL5hSxJbIexCft8FChFXtmskoZYnoPWjXQuebWYCNkVeV3KkGegCK9CP1oswI/vQibS2GY7Em/sJJA=="],
 
-    "knip": ["knip@6.51.1", "", { "dependencies": { "formatly": "^0.12.3", "get-tsconfig": "4.14.3", "globster": "^1.0.1", "jiti": "^2.7.0", "oxc-parser": "^0.161.0", "oxc-resolver": "11.24.2", "picomatch": "^4.0.7", "smol-toml": "^1.9.1", "strip-json-comments": "5.0.3", "unbash": "^6.0.5", "yaml": "^2.9.1" }, "bin": { "knip": "bin/knip.js", "knip-bun": "bin/knip-bun.js" } }, "sha512-708u8ARC50tYA/dwMrLFWwD7LeD/FQOX7uO8p2Ms9pY0xHSUtpinClv5laFTPj9dig1uHOrHKNAexOA6bADl0w=="],
+    "knip": ["knip@6.52.0", "", { "dependencies": { "formatly": "^0.12.3", "get-tsconfig": "4.14.3", "globster": "^1.0.1", "jiti": "^2.7.0", "oxc-parser": "^0.161.0", "oxc-resolver": "11.24.2", "picomatch": "^4.0.7", "smol-toml": "^1.9.1", "strip-json-comments": "5.0.3", "unbash": "^6.0.5", "yaml": "^2.9.1" }, "bin": { "knip": "bin/knip.js", "knip-bun": "bin/knip-bun.js" } }, "sha512-GAYxjBb/id8DnnXigY3sPDdl+933Gf3urGPcrH6eHWEVThtHDSl6MrrOfn8lnnmJ+0a8903FqTDbZQsKwskKYg=="],
 
     "lefthook": ["lefthook@2.3.1", "", { "optionalDependencies": { "lefthook-android-arm64": "2.3.1", "lefthook-darwin-arm64": "2.3.1", "lefthook-darwin-x64": "2.3.1", "lefthook-freebsd-arm64": "2.3.1", "lefthook-freebsd-x64": "2.3.1", "lefthook-linux-arm64": "2.3.1", "lefthook-linux-x64": "2.3.1", "lefthook-openbsd-arm64": "2.3.1", "lefthook-openbsd-x64": "2.3.1", "lefthook-windows-arm64": "2.3.1", "lefthook-windows-x64": "2.3.1" }, "hasInstallScript": true, "bin": { "lefthook": "bin/index.js" } }, "sha512-+qC18Z0Gc/58uuECJSKboCuXV8cumW/9Q5OtlpKnj0+A6e5WvIw0RebfYEKahfEX0VluvfCNU/Gb5E6/8tzFgA=="],
 
