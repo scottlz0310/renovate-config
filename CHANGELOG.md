@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-09
+
 ### Fixed
 
 - `.github/workflows/release.yml` の `Pack and verify tarball` ステップで `npm pack --pack-destination package-output` 実行前に `mkdir -p package-output` を追加し、出力先ディレクトリ未作成による `ENOENT` 失敗を修正した
@@ -286,7 +288,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated all documentation to reflect pnpm usage
 - Updated GitHub Actions workflows to use pnpm
 
-[Unreleased]: https://github.com/scottlz0310/renovate-config/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/scottlz0310/renovate-config/compare/v2.8.1...HEAD
+[2.8.1]: https://github.com/scottlz0310/renovate-config/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/scottlz0310/renovate-config/compare/v2.7.0...v2.8.0
 [2.5.0]: https://github.com/scottlz0310/renovate-config/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/scottlz0310/renovate-config/compare/v2.3.0...v2.4.0
