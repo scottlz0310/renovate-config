@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `.github/workflows/release.yml` の `Pack and verify tarball` ステップで `npm pack --pack-destination package-output` 実行前に `mkdir -p package-output` を追加し、出力先ディレクトリ未作成による `ENOENT` 失敗を修正した
+
 ## [2.8.0] - 2026-12-09
 
 ### Removed
