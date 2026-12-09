@@ -209,7 +209,14 @@ export async function processRepository(repo, { gh, dryRun, warn = () => {} }) {
 		const labels = await diagnoseFailureLabels(repo, skippedPr, { gh, warn });
 		if (labels.length === 0) continue;
 		if (!dryRun) {
-			await addLabelsToPr(repo, item.number, labels, { gh });
+			try {
+				await addLabelsToPr(repo, item.number, labels, { gh });
+			} catch (error) {
+				warn(
+					`${repo}#${item.number}: ラベル付与をスキップしました: ${error.message}`,
+				);
+				continue;
+			}
 		}
 		appliedLabels.set(item.number, labels);
 	}

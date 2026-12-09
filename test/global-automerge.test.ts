@@ -402,6 +402,54 @@ describe("processRepository", () => {
 		expect(merged(calls)).toHaveLength(1);
 		expect(addedLabels(calls)).toHaveLength(1);
 	});
+
+	it("ラベル付与 API が失敗しても警告を出して残りの診断と後続 PR のマージを継続する", async () => {
+		const failingFirst = pr({
+			number: 1,
+			createdAt: "2026-11-01T00:00:00Z",
+			statusCheckRollup: [
+				{
+					__typename: "StatusContext",
+					context: "renovate/stability-days",
+					state: "PENDING",
+				},
+			],
+		});
+		const failingSecond = pr({
+			number: 2,
+			createdAt: "2026-11-02T00:00:00Z",
+			statusCheckRollup: [
+				{
+					__typename: "StatusContext",
+					context: "renovate/stability-days",
+					state: "PENDING",
+				},
+			],
+		});
+		const ready = pr({
+			number: 3,
+			createdAt: "2026-11-03T00:00:00Z",
+			headRefOid: "ccc",
+		});
+		const warn = vi.fn();
+		const { gh: baseGh, calls } = fakeGh({
+			prs: [failingFirst, failingSecond, ready],
+		});
+		const gh = vi.fn(async (args: string[]) => {
+			if (args[0] === "api" && args[1] === "repos/o/r/issues/1/labels") {
+				throw new Error("HTTP 503 Service Unavailable");
+			}
+			return baseGh(args);
+		});
+		const result = await processRepository("o/r", { gh, dryRun: false, warn });
+		expect(result).toContain("マージ: #3");
+		expect(result).toContain("ラベル付与: #2=minimum-release-age");
+		expect(result).not.toContain("#1=");
+		expect(merged(calls)).toHaveLength(1);
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(warn.mock.calls[0][0]).toContain("o/r#1");
+		expect(warn.mock.calls[0][0]).toContain("HTTP 503 Service Unavailable");
+	});
 });
 
 describe("listRepositories", () => {
