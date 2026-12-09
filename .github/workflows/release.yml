@@ -72,6 +72,7 @@ jobs:
       - name: Pack and verify tarball
         run: |
           set -euo pipefail
+          mkdir -p package-output
           npm pack --pack-destination package-output
           packages=(package-output/*.tgz)
           test "${#packages[@]}" = 1
