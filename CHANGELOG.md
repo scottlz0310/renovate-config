@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-09
+
 ### Removed
 
 - CodeQL の既定セットアップ移行に伴い無効化された `.github/workflows/codeql.yml` を削除した (#446)
@@ -280,7 +282,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated all documentation to reflect pnpm usage
 - Updated GitHub Actions workflows to use pnpm
 
-[Unreleased]: https://github.com/scottlz0310/renovate-config/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/scottlz0310/renovate-config/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/scottlz0310/renovate-config/compare/v2.7.0...v2.8.0
 [2.5.0]: https://github.com/scottlz0310/renovate-config/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/scottlz0310/renovate-config/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/scottlz0310/renovate-config/compare/v2.2.2...v2.3.0
