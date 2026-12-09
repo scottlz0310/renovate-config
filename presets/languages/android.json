@@ -49,7 +49,8 @@
 				"com.google.dagger:**"
 			],
 			"groupName": "Android Kotlin toolchain",
-			"separateMinorPatch": false
+			"separateMinorPatch": false,
+			"addLabels": ["kotlin-toolchain"]
 		},
 		{
 			"matchManagers": ["gradle-wrapper"],
