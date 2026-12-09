@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `presets/languages/android.json` の `Android Kotlin toolchain` グループに `addLabels: ["kotlin-toolchain"]` を追加した。Kotlin の先行更新で KSP / Hilt の追従待ちが発生した際に、PR 一覧や通知から該当更新をすぐ識別できるようにしつつ、既存の `automerge-candidate` / `major-manual-review` 付与と集中型オートマージ判定は維持する
+
 - `presets/languages/android.json` の `Android Kotlin toolchain` グループに `com.google.dagger.**` / `com.google.dagger:**` と `org.jetbrains.kotlin:**` を追加し、`separateMinorPatch: false` を設定した。待機期間は `presets/default.json` 共通の 3 日を維持しつつ、Kotlin・KSP・Hilt の更新が揃った際に同一ブランチへ統合されるようにした
 
 - `presets/options/android-sdk.json` を Google 公式 SDK Repository XML（`repository2-3.xml`）参照へ切り替え、Android マイナー API レベル（`37.1` / `37.2` 等）と AGP 9 ブロック構文（`compileSdk { version = release(...) { minorApiLevel = ... } }`）の自動更新に対応した (#415)

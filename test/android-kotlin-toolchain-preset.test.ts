@@ -11,6 +11,7 @@ import { matchRegexOrGlob } from "renovate/dist/util/string-match.js";
 import { filterInternalChecks } from "renovate/dist/workers/repository/process/lookup/filter-checks.js";
 import { branchifyUpgrades } from "renovate/dist/workers/repository/updates/branchify.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isCandidate } from "../scripts/global-automerge.js";
 
 interface PackageRule {
 	matchPackageNames?: string[];
@@ -18,6 +19,7 @@ interface PackageRule {
 	groupName?: string;
 	minimumReleaseAge?: string;
 	separateMinorPatch?: boolean;
+	addLabels?: string[];
 }
 
 const prefix = "github>scottlz0310/renovate-config";
@@ -138,6 +140,10 @@ describe("Android プリセットの Kotlin / KSP / Hilt 連携ルール", () =>
 		expect(matched).toBe(expected);
 	});
 
+	it("Android Kotlin toolchain グループに kotlin-toolchain ラベルが付与される", () => {
+		expect(toolchainRule?.addLabels).toEqual(["kotlin-toolchain"]);
+	});
+
 	it("Android プリセット側に個別の minimumReleaseAge 上書きを持たない", () => {
 		expect(
 			preset.packageRules.some((rule) => rule.minimumReleaseAge !== undefined),
@@ -233,6 +239,9 @@ describe("default + android 合成時の待機判定とブランチ生成の回�
 
 		expect(branches).toHaveLength(1);
 		expect(branches[0]?.groupName).toBe("Android Kotlin toolchain");
+		expect(branches[0]?.addLabels).toEqual(
+			expect.arrayContaining(["automerge-candidate", "kotlin-toolchain"]),
+		);
 		const depNames = branches[0]?.upgrades.map((u) => u.depName).sort();
 		expect(depNames).toEqual([
 			"com.google.dagger:hilt-android",
@@ -240,4 +249,57 @@ describe("default + android 合成時の待機判定とブランチ生成の回�
 			"org.jetbrains.kotlin.android",
 		]);
 	});
+
+	it.each([
+		[
+			"org.jetbrains.kotlin.android",
+			"minor",
+			true,
+			["automerge-candidate", "kotlin-toolchain"],
+		],
+		[
+			"com.google.devtools.ksp",
+			"patch",
+			true,
+			["automerge-candidate", "kotlin-toolchain"],
+		],
+		[
+			"com.google.dagger:hilt-android",
+			"major",
+			false,
+			["kotlin-toolchain", "major-manual-review"],
+		],
+		["com.android.application", "minor", true, ["automerge-candidate"]],
+	] as const)(
+		"default + android 合成時のラベル付与とオートマージ判定: %s (%s)",
+		async (depName, updateType, expectedCandidate, expectedAddLabels) => {
+			const config = await resolveDefaultAndAndroid();
+			const result = await applyPackageRules({
+				...config,
+				manager: "gradle",
+				packageFile: "gradle/libs.versions.toml",
+				datasource: "maven",
+				depName,
+				packageName: depName,
+				updateType,
+			});
+			expect([...(result.addLabels ?? [])].sort()).toEqual(
+				[...expectedAddLabels].sort(),
+			);
+			const labels = [
+				...(config.labels ?? []),
+				...(result.addLabels ?? []),
+			].map((name: string) => ({ name }));
+			expect(
+				isCandidate({
+					labels,
+					isDraft: false,
+					isCrossRepository: false,
+					headRefName: "renovate/android-kotlin-toolchain",
+					author: { login: "app/renovate" },
+					baseRefName: "main",
+				}),
+			).toBe(expectedCandidate);
+		},
+	);
 });
