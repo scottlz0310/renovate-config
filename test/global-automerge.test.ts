@@ -200,6 +200,8 @@ function fakeGh(responses: {
 	prs?: unknown[];
 	branches?: string[];
 	behindBy?: string;
+	comments?: Record<number, unknown[]>;
+	jobLogs?: Record<string, string>;
 }) {
 	const calls: Call[] = [];
 	const gh = vi.fn(async (args: string[]) => {
@@ -207,11 +209,25 @@ function fakeGh(responses: {
 		if (args[0] === "pr" && args[1] === "list") {
 			return JSON.stringify(responses.prs ?? []);
 		}
-		if (args[0] === "api" && args[2].endsWith("/branches")) {
+		if (args[0] === "api" && args[2]?.endsWith("/branches")) {
 			return `${(responses.branches ?? ["main"]).join("\n")}\n`;
 		}
-		if (args[0] === "api" && args[1].includes("/compare/")) {
+		if (args[0] === "api" && args[1]?.includes("/compare/")) {
 			return `${responses.behindBy ?? "0"}\n`;
+		}
+		if (args[0] === "api" && args.some((arg) => arg.endsWith("/comments"))) {
+			const endpoint = args.find((arg) => arg.endsWith("/comments")) ?? "";
+			const match = /\/issues\/(\d+)\/comments$/.exec(endpoint);
+			const prNumber = match ? Number(match[1]) : -1;
+			return JSON.stringify([responses.comments?.[prNumber] ?? []]);
+		}
+		if (args[0] === "api" && args[1]?.endsWith("/labels")) {
+			return "[]";
+		}
+		if (args[0] === "run" && args[1] === "view") {
+			const jobIndex = args.indexOf("--job");
+			const jobId = jobIndex === -1 ? "" : args[jobIndex + 1];
+			return responses.jobLogs?.[jobId] ?? "";
 		}
 		if (args[0] === "pr" && args[1] === "merge") return "";
 		throw new Error(`想定外の gh 呼び出し: ${args.join(" ")}`);
@@ -221,6 +237,9 @@ function fakeGh(responses: {
 
 const merged = (calls: Call[]) =>
 	calls.filter((args) => args[0] === "pr" && args[1] === "merge");
+
+const addedLabels = (calls: Call[]) =>
+	calls.filter((args) => args[0] === "api" && args[1]?.endsWith("/labels"));
 
 describe("processRepository", () => {
 	it("候補が無ければブランチ走査もせずに終える", async () => {
@@ -278,6 +297,158 @@ describe("processRepository", () => {
 		const result = await processRepository("o/r", { gh, dryRun: false });
 		expect(result).toContain("マージ可能な PR なし");
 		expect(merged(calls)).toHaveLength(0);
+	});
+
+	it("CI 失敗でスキップした PR に明らかな理由があれば自動でラベルを付与する", async () => {
+		const failing = pr({
+			number: 139,
+			statusCheckRollup: [
+				{
+					__typename: "StatusContext",
+					context: "renovate/artifacts",
+					state: "FAILURE",
+				},
+			],
+		});
+		const { gh, calls } = fakeGh({
+			prs: [failing],
+			comments: {
+				139: [
+					{
+						user: { login: "renovate[bot]" },
+						body: "Artifact update for serde_json resolved to version 1.0.157, which is a pending version that has not yet passed the Minimum Release Age threshold.",
+					},
+				],
+			},
+		});
+		const result = await processRepository("o/r", { gh, dryRun: false });
+		expect(result).toContain("ラベル付与: minimum-release-age");
+		expect(addedLabels(calls)).toEqual([
+			[
+				"api",
+				"repos/o/r/issues/139/labels",
+				"-X",
+				"POST",
+				"-f",
+				"labels[]=minimum-release-age",
+			],
+		]);
+		expect(merged(calls)).toHaveLength(0);
+	});
+
+	it("dry-run ではラベル付与 API を呼ばずに予定だけ表示する", async () => {
+		const failing = pr({
+			number: 174,
+			statusCheckRollup: [
+				{
+					__typename: "CheckRun",
+					status: "COMPLETED",
+					conclusion: "FAILURE",
+					detailsUrl: "https://github.com/o/r/actions/runs/100/job/200",
+				},
+			],
+		});
+		const { gh, calls } = fakeGh({
+			prs: [failing],
+			jobLogs: {
+				"200":
+					"error: [Hilt] Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0.",
+			},
+		});
+		const result = await processRepository("o/r", { gh, dryRun: true });
+		expect(result).toContain("dry-run ラベル: kotlin-toolchain-incompatible");
+		expect(addedLabels(calls)).toHaveLength(0);
+	});
+
+	it("実行中チェックのみの PR はログ取得もラベル付与もしない", async () => {
+		const running = pr({
+			number: 5,
+			statusCheckRollup: [
+				{
+					__typename: "CheckRun",
+					status: "IN_PROGRESS",
+					conclusion: "",
+					detailsUrl: "https://github.com/o/r/actions/runs/100/job/200",
+				},
+			],
+		});
+		const { gh, calls } = fakeGh({ prs: [running] });
+		await processRepository("o/r", { gh, dryRun: false });
+		expect(calls.some((args) => args[0] === "run")).toBe(false);
+		expect(addedLabels(calls)).toHaveLength(0);
+	});
+
+	it("先頭 PR が CI 失敗でスキップされ後続がマージされる場合も、先頭 PR へラベル付与する", async () => {
+		const failing = pr({
+			number: 1,
+			createdAt: "2026-11-01T00:00:00Z",
+			statusCheckRollup: [
+				{
+					__typename: "StatusContext",
+					context: "renovate/stability-days",
+					state: "PENDING",
+				},
+			],
+		});
+		const ready = pr({
+			number: 2,
+			createdAt: "2026-11-02T00:00:00Z",
+			headRefOid: "bbb",
+		});
+		const { gh, calls } = fakeGh({ prs: [failing, ready] });
+		const result = await processRepository("o/r", { gh, dryRun: false });
+		expect(result).toContain("マージ: #2");
+		expect(result).toContain("ラベル付与: #1=minimum-release-age");
+		expect(merged(calls)).toHaveLength(1);
+		expect(addedLabels(calls)).toHaveLength(1);
+	});
+
+	it("ラベル付与 API が失敗しても警告を出して残りの診断と後続 PR のマージを継続する", async () => {
+		const failingFirst = pr({
+			number: 1,
+			createdAt: "2026-11-01T00:00:00Z",
+			statusCheckRollup: [
+				{
+					__typename: "StatusContext",
+					context: "renovate/stability-days",
+					state: "PENDING",
+				},
+			],
+		});
+		const failingSecond = pr({
+			number: 2,
+			createdAt: "2026-11-02T00:00:00Z",
+			statusCheckRollup: [
+				{
+					__typename: "StatusContext",
+					context: "renovate/stability-days",
+					state: "PENDING",
+				},
+			],
+		});
+		const ready = pr({
+			number: 3,
+			createdAt: "2026-11-03T00:00:00Z",
+			headRefOid: "ccc",
+		});
+		const warn = vi.fn();
+		const { gh: baseGh, calls } = fakeGh({
+			prs: [failingFirst, failingSecond, ready],
+		});
+		const gh = vi.fn(async (args: string[]) => {
+			if (args[0] === "api" && args[1] === "repos/o/r/issues/1/labels") {
+				throw new Error("HTTP 503 Service Unavailable");
+			}
+			return baseGh(args);
+		});
+		const result = await processRepository("o/r", { gh, dryRun: false, warn });
+		expect(result).toContain("マージ: #3");
+		expect(result).toContain("ラベル付与: #2=minimum-release-age");
+		expect(result).not.toContain("#1=");
+		expect(merged(calls)).toHaveLength(1);
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(warn.mock.calls[0][0]).toContain("o/r#1");
+		expect(warn.mock.calls[0][0]).toContain("HTTP 503 Service Unavailable");
 	});
 });
 

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 集中型オートマージ（`scripts/global-automerge.js` / `scripts/ci-failure-labels.js`）で CI 失敗によりスキップした PR の原因を診断し、明らかな要因（`minimum-release-age` / `kotlin-toolchain-incompatible` / `transient-ci-failure`）に該当する場合に自動でラベルを付与する機能を追加した。`renovate/stability-days`・Renovate の artifact 更新失敗コメント・失敗した GitHub Actions ジョブのログから判定し、既存の `pull_requests: write` 権限のまま REST API で付与する
+
 - `bunfig.toml` に最小リリース経過日数（3 日）を設定し、`docs/global-automerge.md` に bun / pnpm / Rust 別の前提設定を整理した。lock file maintenance を無人でマージするための前提条件 (#333)
 
 - 集中型オートマージ（`.github/workflows/global-automerge.yml`、`scripts/global-automerge.js`）を追加。GitHub App のインストール先を巡回し、作業中ブランチが無いリポジトリでだけ、1 実行につき 1 リポジトリ最大 1 本の Renovate PR をスカッシュマージする。個別の minor / patch を先に処理し、lock file maintenance は最後に回す。設定手順は `docs/global-automerge.md` (#333)
