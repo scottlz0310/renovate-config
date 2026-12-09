@@ -8,6 +8,12 @@
 import { execFile } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { promisify } from "node:util";
+import {
+	addLabelsToPr,
+	diagnoseFailureLabels,
+	PASSING_CONCLUSIONS,
+	RENOVATE_AUTHOR,
+} from "./ci-failure-labels.js";
 
 export const LABEL_CANDIDATE = "automerge-candidate";
 export const LABEL_LOCKFILE = "lockfile-maintenance";
@@ -19,10 +25,8 @@ export const EXCLUDE_LABELS = [
 ];
 const BASE_BRANCHES = ["main", "master"];
 const RENOVATE_BRANCH_PREFIX = "renovate/";
-// GitHub App 版 (app/renovate)、bot アカウント名 (renovate[bot])、PAT 運用 (renovate) を許容する。
-const RENOVATE_AUTHOR = /^(app\/)?renovate(\[bot\])?$/;
-const PASSING_CONCLUSIONS = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 const MERGEABLE_STATES = ["CLEAN", "HAS_HOOKS"];
+const REASON_CI_NOT_PASSED = "CI が未完了または失敗";
 
 export const NO_CANDIDATES = "候補 PR なし";
 
@@ -87,7 +91,7 @@ export function checksPassed(rollup) {
 }
 
 function notReadyReason(pr) {
-	if (!checksPassed(pr.statusCheckRollup)) return "CI が未完了または失敗";
+	if (!checksPassed(pr.statusCheckRollup)) return REASON_CI_NOT_PASSED;
 	if (pr.mergeable !== "MERGEABLE") return `mergeable=${pr.mergeable}`;
 	if (!MERGEABLE_STATES.includes(pr.mergeStateStatus)) {
 		return `mergeStateStatus=${pr.mergeStateStatus}`;
@@ -148,9 +152,9 @@ const PR_FIELDS = [
  * 1 リポジトリを処理する。結果の要約文を返す。
  *
  * @param {string} repo owner/name
- * @param {{ gh: Gh, dryRun: boolean }} deps
+ * @param {{ gh: Gh, dryRun: boolean, warn?: (message: string) => void }} deps
  */
-export async function processRepository(repo, { gh, dryRun }) {
+export async function processRepository(repo, { gh, dryRun, warn = () => {} }) {
 	const prs = JSON.parse(
 		await gh([
 			"pr",
@@ -195,15 +199,41 @@ export async function processRepository(repo, { gh, dryRun }) {
 				])
 			).trim() === "0",
 	);
+
+	const prsByNumber = new Map(prs.map((pr) => [pr.number, pr]));
+	const appliedLabels = new Map();
+	for (const item of skipped) {
+		if (item.reason !== REASON_CI_NOT_PASSED) continue;
+		const skippedPr = prsByNumber.get(item.number);
+		if (!skippedPr) continue;
+		const labels = await diagnoseFailureLabels(repo, skippedPr, { gh, warn });
+		if (labels.length === 0) continue;
+		if (!dryRun) {
+			await addLabelsToPr(repo, item.number, labels, { gh });
+		}
+		appliedLabels.set(item.number, labels);
+	}
+
+	const labelTag = dryRun ? "dry-run ラベル" : "ラベル付与";
 	const skippedText = skipped
-		.map(({ number, reason }) => `#${number}: ${reason}`)
+		.map(({ number, reason }) => {
+			const labels = appliedLabels.get(number);
+			const suffix = labels ? ` [${labelTag}: ${labels.join(", ")}]` : "";
+			return `#${number}: ${reason}${suffix}`;
+		})
 		.join(", ");
 	if (!target) {
 		return `マージ可能な PR なし (Priority ${priority}${skippedText ? `; ${skippedText}` : ""})`;
 	}
 
+	const labelNote =
+		appliedLabels.size > 0
+			? ` [${labelTag}: ${[...appliedLabels.entries()]
+					.map(([number, labels]) => `#${number}=${labels.join(",")}`)
+					.join(", ")}]`
+			: "";
 	const summary = `#${target.number} ${target.title} (Priority ${priority})`;
-	if (dryRun) return `[dry-run] マージ対象: ${summary}`;
+	if (dryRun) return `[dry-run] マージ対象: ${summary}${labelNote}`;
 	await gh([
 		"pr",
 		"merge",
@@ -215,7 +245,7 @@ export async function processRepository(repo, { gh, dryRun }) {
 		"--match-head-commit",
 		target.headRefOid,
 	]);
-	return `マージ: ${summary}`;
+	return `マージ: ${summary}${labelNote}`;
 }
 
 /** App のインストール先（アーカイブ済みを除く）を返す。範囲は App のインストール設定で決まる。 */
@@ -288,7 +318,7 @@ export async function main(argv, { gh, log, summary = () => {} }) {
 	// リポジトリ間は独立。1 件の失敗で他を止めず、最後に失敗として終了コードへ反映する。
 	for (const repo of repos) {
 		try {
-			const result = await processRepository(repo, { gh, dryRun });
+			const result = await processRepository(repo, { gh, dryRun, warn: log });
 			rows.push({ repo, result, failed: false });
 			log(`${repo}: ${result}`);
 		} catch (error) {

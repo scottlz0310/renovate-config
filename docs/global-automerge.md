@@ -26,6 +26,18 @@ CI の判定は、チェックが 1 件以上あり、すべて完了してい�
 | lock file maintenance | `automerge-candidate`, `lockfile-maintenance` |
 | major                 | `major-manual-review`                         |
 
+### CI 失敗でスキップした PR への自動ラベル付与
+
+巡回時に CI が失敗してスキップした PR に明らかな待機・環境要因がある場合、`scripts/ci-failure-labels.js` が自動でラベルを付与する。PR 一覧で「待てば解消する赤」と「人が調査すべき赤」を区別することが目的であり、付与したラベルはマージ判定や除外条件には使わず、剥離もしない（CI が緑になればそのままオートマージされて PR が閉じるため）。
+
+| ラベル                          | 主な検出ソース・対象                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `minimum-release-age`           | `renovate/stability-days` 保留、Renovate の artifact 更新失敗コメント、Bun / pnpm / Cargo の経過日数制限 |
+| `kotlin-toolchain-incompatible` | Gradle 失敗ログ上の Kotlin / KSP / Hilt のメタデータ・バージョン非互換エラー                             |
+| `transient-ci-failure`          | 失敗ジョブログ上のレジストリ 429 / 502 / 503 / 504、ネットワークタイムアウト、API レート制限             |
+
+※ Android の `Android Kotlin toolchain` グループ PR には Renovate 側から分類ラベル `kotlin-toolchain` が付くが、実際にバージョン非互換でビルド失敗した場合に `kotlin-toolchain-incompatible` が追加される。ラベル付与は REST API（`POST /repos/{owner}/{repo}/issues/{number}/labels`）で行うため、未作成ラベルも既存の `pull_requests: write` 権限のみで自動作成される。`--dry-run` 時は付与を行わず結果表示のみ行う。
+
 ## セットアップ
 
 GitHub App の作成から Secret / Variable の登録までは `scripts/create-github-app.js` が行う。前提は `gh` と wrangler（`bunx wrangler login`）にログイン済みであること、Worker をデプロイ済みであること（下記「定期実行」）。
