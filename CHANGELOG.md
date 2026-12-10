@@ -9,11 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.8.1] - 2026-12-09
 
-### Fixed
-
-- `.github/workflows/release.yml` の `Pack and verify tarball` ステップで `npm pack --pack-destination package-output` 実行前に `mkdir -p package-output` を追加し、出力先ディレクトリ未作成による `ENOENT` 失敗を修正した
-
-## [2.8.0] - 2026-12-09
+> ※ `v2.8.0` は npm 未公開（`release.yml` の `package-output` 未作成による失敗）のため、変更内容はすべて `2.8.1` に統合しています。
 
 ### Removed
 
@@ -34,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub App の作成スクリプトを `scripts/create-github-app.js` として追跡するようにした。所有者（個人 / 組織）をリポジトリから判定し、`actions: write` を要求し、秘密鍵を GitHub と Cloudflare Workers の両方の Secret に登録する。鍵の紛失・ローテーション用に、PEM から Worker の Secret を再登録する `scripts/sync-worker-secrets.js` を追加 (#345)
 
 ### Fixed
+
+- `.github/workflows/release.yml` の `Pack and verify tarball` ステップで `npm pack --pack-destination package-output` 実行前に `mkdir -p package-output` を追加し、出力先ディレクトリ未作成による `ENOENT` 失敗を修正した
 
 - `presets/languages/nodejs.json` に残っていた npm パッケージ向けの `minimumReleaseAge: "1 day"` を削除し、`presets/default.json` およびパッケージマネージャ側（`bunfig.toml` / pnpm）の 3 日待機と一致させた。Renovate が公開 1 日後に更新 PR を作成し、lockfile 更新時の `bun install` が 3 日待機制限で失敗していた問題を解消
 
@@ -289,8 +287,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated GitHub Actions workflows to use pnpm
 
 [Unreleased]: https://github.com/scottlz0310/renovate-config/compare/v2.8.1...HEAD
-[2.8.1]: https://github.com/scottlz0310/renovate-config/compare/v2.8.0...v2.8.1
-[2.8.0]: https://github.com/scottlz0310/renovate-config/compare/v2.7.0...v2.8.0
+[2.8.1]: https://github.com/scottlz0310/renovate-config/compare/v2.7.0...v2.8.1
 [2.5.0]: https://github.com/scottlz0310/renovate-config/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/scottlz0310/renovate-config/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/scottlz0310/renovate-config/compare/v2.2.2...v2.3.0
