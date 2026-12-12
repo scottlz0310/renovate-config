@@ -49,9 +49,9 @@
 		"@vitest/coverage-v8": "^5.1.2",
 		"ajv": "^8.20.0",
 		"ajv-formats": "^3.0.1",
-		"knip": "^6.53.0",
+		"knip": "^6.54.0",
 		"lefthook": "^2.3.2",
-		"renovate": "^45.23.2",
+		"renovate": "^45.24.0",
 		"tsx": "^4.23.15",
 		"typescript": "^7.0.2",
 		"vitest": "^5.1.2"
@@ -65,6 +65,6 @@
 		"re2"
 	],
 	"engines": {
-		"node": ">=26.14.0"
+		"node": ">=26.15.0"
 	}
 }
