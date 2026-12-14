@@ -16,6 +16,18 @@
   "prHourlyLimit": 0,
   "rebaseWhen": "behind-base-branch",
   "vulnerabilityAlerts": {"enabled": true, "labels": ["security"]},
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the ref of lefthook remotes hosted on GitHub (only full x.y.z tags, not moving tags like v1)",
+      "managerFilePatterns": ["/(^|/)\\.?lefthook\\.ya?ml$/"],
+      "matchStrings": [
+        "git_url:[ \\t]*[\"']?https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)(?:\\.git)?[\"']?[ \\t]*\\r?\\n[ \\t]*ref:[ \\t]*[\"']?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)[\"']?"
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
@@ -23,6 +35,11 @@
       "semanticCommitType": "ci",
       "semanticCommitScope": "actions",
       "addLabels": ["github-actions"]
+    },
+    {
+      "description": "Keep the shared lint in one PR: the lefthook remote ref (commit time) and the composite action pin (CI) must point to the same release",
+      "matchPackageNames": ["scottlz0310/.github"],
+      "groupName": "shared lint"
     },
     {
       "description": "Mark minor/patch updates as candidates for the central auto-merge workflow (Renovate itself never auto-merges)",
