@@ -60,6 +60,8 @@ Create `renovate.json` in your project root:
 
 標準はスケジュール制限なし（`schedule: []`）、公開後3日待機（`minimumReleaseAge: "3 days"`・`internalChecksFilter: "strict"`）、手動マージです。GitHub Actions・言語別・`config:recommended` 由来の既存グループ化は維持します。Node.js の既存個別待機期間（Node ランタイムは5日）や利用側の明示設定は引き続き優先されます。公開日時がない datasource では3日の経過を保証できません。lockfile maintenance は公開日時を持たないため待機を除外しますが、標準設定だけでは有効化しません。
 
+lefthook の `remotes` の `ref`（GitHub 上のリポジトリで `x.y.z` 形式のタグ）も更新します。`scottlz0310/.github` の共有 lint は、`ref` と composite action を 1 本の PR にまとめます。
+
 ## Presets
 
 ### Languages

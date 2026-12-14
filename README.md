@@ -294,6 +294,7 @@ renovate-config-init --help
 - 標準の公開後待機期間は3日（`minimumReleaseAge: "3 days"`）。`internalChecksFilter: "strict"` で待機中の版によるブランチ作成を抑制
 - 手動マージを前提とし、GitHub Actions・言語別・`config:recommended` 由来の既存グループ化は維持
 - lockfile maintenance は公開日時を持たないため `minimumReleaseAge: null` とする（これだけで maintenance を有効化しない）
+- lefthook の `remotes` の `ref`（GitHub 上のリポジトリで `x.y.z` 形式のタグ）を更新する。`scottlz0310/.github` の共有 lint は、`ref` と composite action を 1 本の PR にまとめる
 
 個別プリセット・利用側で明示した設定は引き続き優先されます。公開日時がない datasource では、標準の待機期間だけで3日の経過を保証できません。
 
