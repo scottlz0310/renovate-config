@@ -78,6 +78,17 @@ describe("lefthook remotes の ref の追跡", () => {
 	it.each([
 		["移動タグ", "https://github.com/scottlz0310/.github", "v1"],
 		["ブランチ", "https://github.com/scottlz0310/.github", "main"],
+		[
+			"プレリリースタグ",
+			"https://github.com/scottlz0310/.github",
+			"v2.0.0-rc.1",
+		],
+		[
+			"版で始まるブランチ",
+			"https://github.com/scottlz0310/.github",
+			'"v2.0.0-maintenance"',
+		],
+		["4 桁の版", "https://github.com/scottlz0310/.github", "2.0.0.1"],
 		["GitHub 以外", "https://example.com/scottlz0310/.github", "v2.0.0"],
 	])("%s は対象にしない", (_, gitUrl, ref) => {
 		expect(extract(lefthook(gitUrl, ref))).toEqual([]);
@@ -110,6 +121,41 @@ describe("lefthook remotes の ref の追跡", () => {
 			expect(updated).toBe(content.replace("ref: v2.0.0", "ref: v2.1.0"));
 		},
 	);
+
+	it.each([
+		['"v2.0.0"', '"v2.1.0"'],
+		["'v2.0.0'", "'v2.1.0'"],
+		["v2.0.0 # 共有 lint", "v2.1.0 # 共有 lint"],
+		['"v2.0.0"  # 共有 lint', '"v2.1.0"  # 共有 lint'],
+	])("ref: %s の引用符と行末コメントを保って更新する", async (ref, next) => {
+		const content = lefthook("https://github.com/scottlz0310/.github", ref);
+		const [dep] = extract(content);
+
+		const updated = await doAutoReplace(
+			{
+				...getConfig(),
+				...manager,
+				...dep,
+				manager: "regex",
+				packageFile: "lefthook.yml",
+				depIndex: 0,
+				newValue: "v2.1.0",
+			},
+			content,
+			false,
+		);
+
+		expect(updated).toBe(content.replace(ref, next));
+	});
+
+	it("ファイル末尾に改行が無くても抽出する", () => {
+		const content = lefthook(
+			"https://github.com/scottlz0310/.github",
+			"v2.0.0",
+		).split("\n    configs:")[0];
+
+		expect(extract(content)).toHaveLength(1);
+	});
 
 	it("commit 時の ref と CI の action を同じグループにする", async () => {
 		const workflow = [

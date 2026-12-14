@@ -22,7 +22,7 @@
       "description": "Track the ref of lefthook remotes hosted on GitHub (only full x.y.z tags, not moving tags like v1)",
       "managerFilePatterns": ["/(^|/)\\.?lefthook\\.ya?ml$/"],
       "matchStrings": [
-        "git_url:[ \\t]*[\"']?https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)(?:\\.git)?[\"']?[ \\t]*\\r?\\n[ \\t]*ref:[ \\t]*[\"']?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)[\"']?"
+        "git_url:[ \\t]*[\"']?https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)(?:\\.git)?[\"']?[ \\t]*\\r?\\n[ \\t]*ref:[ \\t]*[\"']?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)[\"']?(?:[ \\t\\r\\n]|$)"
       ],
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "semver"
