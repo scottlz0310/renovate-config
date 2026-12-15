@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `package-managers/bun` は、`.bun-version` と `mise.toml` の Bun の更新候補を、npm / GitHub Releases ではなく Docker Hub の公式イメージ `oven/bun` の `-alpine` タグから選ぶ。配信元ごとに公開時刻が違い、待機期間の境目で 1 本の PR に違う版が入っていた。
 - `package-managers/bun` の Bun ランタイムのグループが、`mise.toml`（`mise` manager）と `oven/bun` の Docker イメージも対象にするようにした。版を `mise.toml` へ移しても、開発・CI・Docker build の版が 1 本の PR にまとまる。
+- CI の Codecov アップロードの認証を、`CODECOV_TOKEN` から OIDC（`use_oidc: true`）に切り替えました。
 
 ## [2.8.1] - 2026-12-09
 
