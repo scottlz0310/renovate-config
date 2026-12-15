@@ -85,7 +85,7 @@ Use: `github>scottlz0310/renovate-config//presets/package-managers/<name>`
 
 - `npm` — detected from `package-lock.json`
 - `pnpm` — detected from `pnpm-lock.yaml`
-- `bun` — detected from `bun.lock` or legacy `bun.lockb`; also updates the Bun runtime in `mise.toml` or `.bun-version`, in the same PR as the `oven/bun` Docker image. Releases for all of them are taken from the official `oven/bun` image, so that one PR never mixes versions; an update appears only after the image is published and past the minimum release age
+- `bun` — detected from `bun.lock` or legacy `bun.lockb`; also updates the Bun runtime in `mise.toml` or `.bun-version`, in the same PR as the `oven/bun` Docker image. Releases for `mise.toml` and `.bun-version` are taken from the `-alpine` tags of the official `oven/bun` image; an update appears only after that image is published and past the minimum release age. Use the `-alpine` variant in Dockerfiles too: tags of one release are pushed at different times, so other variants can briefly end up on a different version
 
 Corepack and Renovate do not support updating Bun through the `package.json` `packageManager` field. Declare the Bun version in one of `mise.toml` or `.bun-version` and use the `package-managers/bun` preset instead. Prefer the text-based `bun.lock` format for new projects.
 

@@ -77,10 +77,9 @@ function packageFiles() {
 	};
 }
 
-// GitHub と npm は常に先に公開され、Docker Hub のイメージだけが遅れる
-function publish(imageAge: number) {
+// GitHub と npm は先に公開される。Docker Hub のタグは、同じ版でも push の時刻が違う
+function publish(age: { plain: number; alpine: number }) {
 	const source = { "1.4.5": 30, "1.4.6": 6, "1.4.7": 4 };
-	const image = { "1.4.5": 30, "1.4.6": 5, "1.4.7": imageAge };
 	vi.spyOn(NpmDatasource.prototype, "getReleases").mockResolvedValue(
 		releases(source),
 	);
@@ -89,10 +88,27 @@ function publish(imageAge: number) {
 	);
 	vi.spyOn(DockerDatasource.prototype, "getReleases").mockResolvedValue({
 		releases: [
-			...releases(image).releases,
-			...releases(image, "", "-alpine").releases,
+			...releases({ "1.4.5": 30, "1.4.6": 5, "1.4.7": age.plain }).releases,
+			...releases(
+				{ "1.4.5": 30, "1.4.6": 5, "1.4.7": age.alpine },
+				"",
+				"-alpine",
+			).releases,
 		],
 	});
+}
+
+function expected(version: string) {
+	return [
+		{
+			branchName: "renovate/bun-runtime",
+			updates: [
+				`.bun-version=${version}`,
+				`Dockerfile=${version}-alpine`,
+				`mise.toml=${version}`,
+			],
+		},
+	];
 }
 
 async function branches(presets: string[]) {
@@ -137,41 +153,21 @@ const withDocker = ["languages/docker", "package-managers/bun"];
 
 describe("package-managers/bun preset", () => {
 	it.each([
-		{ name: "Bun preset のみ", presets: bunOnly },
-		{ name: "Docker preset との併用", presets: withDocker },
+		{ state: "どちらのタグも待機中", plain: 2, alpine: 2, version: "1.4.6" },
+		{ state: "-alpine だけ経過", plain: 2, alpine: 4, version: "1.4.7" },
+		{ state: "通常タグだけ経過", plain: 4, alpine: 2, version: "1.4.6" },
+		{ state: "どちらも経過", plain: 4, alpine: 4, version: "1.4.7" },
 	])(
-		"$name: イメージが待機期間を満たすまで、どのファイルも先の版へ進まない",
-		async ({ presets }) => {
-			publish(2);
-			expect(await branches(presets)).toEqual([
-				{
-					branchName: "renovate/bun-runtime",
-					updates: [
-						".bun-version=1.4.6",
-						"Dockerfile=1.4.6-alpine",
-						"mise.toml=1.4.6",
-					],
-				},
-			]);
+		"$state: 3 ファイルは同じ版 $version になる",
+		async ({ plain, alpine, version }) => {
+			publish({ plain, alpine });
+			expect(await branches(bunOnly)).toEqual(expected(version));
+			expect(await branches(withDocker)).toEqual(expected(version));
 		},
 	);
 
-	it("イメージも待機期間を満たせば、3 ファイルが同じ版へ進む", async () => {
-		publish(4);
-		expect(await branches(withDocker)).toEqual([
-			{
-				branchName: "renovate/bun-runtime",
-				updates: [
-					".bun-version=1.4.7",
-					"Dockerfile=1.4.7-alpine",
-					"mise.toml=1.4.7",
-				],
-			},
-		]);
-	});
-
 	it("Bun 本体以外の mise ツールは配信元を変えない", async () => {
-		publish(4);
+		publish({ plain: 4, alpine: 4 });
 		const docker = vi.spyOn(DockerDatasource.prototype, "getReleases");
 		const config = mergeChildConfig(getConfig(), {
 			repository: "another-owner/consumer",
