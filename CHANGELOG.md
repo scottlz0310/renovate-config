@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `presets/default.json` に、lefthook の `remotes` の `ref`（GitHub 上のリポジトリで `x.y.z` 形式のタグ）を追跡する custom manager を追加した。`v1` のような移動タグやブランチは対象にしない。`scottlz0310/.github` の共有 lint は、`ref` と composite action の更新を 1 本の PR にまとめ、commit 時と CI の版がずれないようにした（scottlz0310/.github#5）
 
+### Changed
+
+- `package-managers/bun` は、`.bun-version` と `mise.toml` の Bun の更新候補を、npm / GitHub Releases ではなく Docker Hub の公式イメージ `oven/bun` の `-alpine` タグから選ぶ。配信元ごとに公開時刻が違い、待機期間の境目で 1 本の PR に違う版が入っていた。
+- `package-managers/bun` の Bun ランタイムのグループが、`mise.toml`（`mise` manager）と `oven/bun` の Docker イメージも対象にするようにした。版を `mise.toml` へ移しても、開発・CI・Docker build の版が 1 本の PR にまとまる。
+
 ## [2.8.1] - 2026-12-09
 
 > ※ `v2.8.0` は npm 未公開（`release.yml` の `package-output` 未作成による失敗）のため、変更内容はすべて `2.8.1` に統合しています。
