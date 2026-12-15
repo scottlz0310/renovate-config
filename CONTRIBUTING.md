@@ -106,6 +106,9 @@ Before submitting:
 git clone https://github.com/scottlz0310/renovate-config.git
 cd renovate-config
 
+# Install Bun and Node.js (versions are pinned in mise.toml)
+mise install
+
 # Install dependencies
 bun install
 
@@ -115,6 +118,8 @@ bunx lefthook install
 # Validate configurations
 bun run validate
 ```
+
+`mise install` alone does not put Bun and Node.js on your `PATH`. Either [activate mise in your shell](https://mise.jdx.dev/getting-started.html#_4-activate-mise), or prefix the commands with `mise exec --` (for example `mise exec -- bun install`). The Git hooks (Lefthook) also call `bun` from `PATH`, so activation is recommended for anyone who commits.
 
 ## Questions?
 
