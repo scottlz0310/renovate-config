@@ -15,6 +15,14 @@
 			"groupName": "Bun runtime",
 			"semanticCommitType": "chore",
 			"semanticCommitScope": "deps-node"
+		},
+		{
+			"description": "Take Bun runtime releases from the official oven/bun image for every file that pins it. .bun-version (npm), mise.toml (GitHub releases) and Dockerfile (Docker Hub) would otherwise pass minimumReleaseAge at different times and leave one PR with different versions",
+			"matchManagers": ["bun-version", "mise"],
+			"matchPackageNames": ["bun", "oven-sh/bun"],
+			"overrideDatasource": "docker",
+			"overridePackageName": "oven/bun",
+			"extractVersion": "^(?<version>\\d+\\.\\d+\\.\\d+)$"
 		}
 	],
 	"lockFileMaintenance": {

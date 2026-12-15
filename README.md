@@ -106,7 +106,7 @@ Install-Module Pester -RequiredVersion 5.7.1 -Force -Scope CurrentUser
 | pnpm                 | `package-managers/pnpm` | `pnpm-lock.yaml`        |
 | Bun                  | `package-managers/bun`  | `bun.lock`, `bun.lockb` |
 
-`package-managers/bun` は、`mise.toml` または `.bun-version` の Bun ランタイム更新にも対応し、`oven/bun` の Docker イメージと同じ PR にまとめます。`package.json` の `packageManager` フィールドによる Bun バージョン更新は Corepack と Renovate が対応していないため対象外です。新規プロジェクトではテキスト形式の `bun.lock` を推奨します。
+`package-managers/bun` は、`mise.toml` または `.bun-version` の Bun ランタイム更新にも対応し、`oven/bun` の Docker イメージと同じ PR にまとめます。版ごとの公開時刻を揃えるため、`mise.toml` と `.bun-version` の更新候補も Docker Hub の公式イメージ `oven/bun` から選びます（イメージが公開され、待機期間を満たすまで更新は出ません）。`package.json` の `packageManager` フィールドによる Bun バージョン更新は Corepack と Renovate が対応していないため対象外です。新規プロジェクトではテキスト形式の `bun.lock` を推奨します。
 
 ## ツール
 
