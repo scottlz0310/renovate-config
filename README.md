@@ -106,7 +106,7 @@ Install-Module Pester -RequiredVersion 5.7.1 -Force -Scope CurrentUser
 | pnpm                 | `package-managers/pnpm` | `pnpm-lock.yaml`        |
 | Bun                  | `package-managers/bun`  | `bun.lock`, `bun.lockb` |
 
-`package-managers/bun` は `.bun-version` の Bun ランタイム更新にも対応します。`package.json` の `packageManager` フィールドによる Bun バージョン更新は Corepack と Renovate が対応していないため対象外です。新規プロジェクトではテキスト形式の `bun.lock` を推奨します。
+`package-managers/bun` は、`mise.toml` または `.bun-version` の Bun ランタイム更新にも対応し、`oven/bun` の Docker イメージと同じ PR にまとめます。`package.json` の `packageManager` フィールドによる Bun バージョン更新は Corepack と Renovate が対応していないため対象外です。新規プロジェクトではテキスト形式の `bun.lock` を推奨します。
 
 ## ツール
 
@@ -206,7 +206,7 @@ SDK 更新の提案は、Google Play の提出期限や最低 target API 要件�
 
 ### Node.js + TypeScript + Bun
 
-Bunを使うリポジトリでは、言語プリセットに加えて `package-managers/bun` を `extends` します。`bun.lock` と `.bun-version` をコミットし、Bunのバージョンは `package.json` の `packageManager` ではなく `.bun-version` で管理してください。
+Bunを使うリポジトリでは、言語プリセットに加えて `package-managers/bun` を `extends` します。`bun.lock` をコミットし、Bunのバージョンは `package.json` の `packageManager` ではなく `mise.toml`（または `.bun-version`）の一方で管理してください。
 
 ```json
 {

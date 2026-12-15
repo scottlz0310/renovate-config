@@ -85,11 +85,11 @@ Use: `github>scottlz0310/renovate-config//presets/package-managers/<name>`
 
 - `npm` — detected from `package-lock.json`
 - `pnpm` — detected from `pnpm-lock.yaml`
-- `bun` — detected from `bun.lock` or legacy `bun.lockb`; also updates `.bun-version`
+- `bun` — detected from `bun.lock` or legacy `bun.lockb`; also updates the Bun runtime in `mise.toml` or `.bun-version`, in the same PR as the `oven/bun` Docker image
 
-Corepack and Renovate do not support updating Bun through the `package.json` `packageManager` field. Use `.bun-version` with the `package-managers/bun` preset instead. Prefer the text-based `bun.lock` format for new projects.
+Corepack and Renovate do not support updating Bun through the `package.json` `packageManager` field. Declare the Bun version in one of `mise.toml` or `.bun-version` and use the `package-managers/bun` preset instead. Prefer the text-based `bun.lock` format for new projects.
 
-For a Node.js and TypeScript repository using Bun, commit `bun.lock` and `.bun-version`, then extend all four presets:
+For a Node.js and TypeScript repository using Bun, commit `bun.lock` and the file that declares the Bun version, then extend all four presets:
 
 ```json
 {

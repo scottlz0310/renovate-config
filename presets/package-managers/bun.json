@@ -9,8 +9,9 @@
 			"semanticCommitScope": "deps-node"
 		},
 		{
-			"matchManagers": ["bun-version"],
-			"matchPackageNames": ["bun"],
+			"description": "Keep the Bun runtime in one PR whether the version lives in .bun-version or mise.toml, together with the oven/bun image, so that development, CI and the Docker build do not drift apart",
+			"matchManagers": ["bun-version", "mise", "dockerfile"],
+			"matchPackageNames": ["bun", "oven-sh/bun", "oven/bun"],
 			"groupName": "Bun runtime",
 			"semanticCommitType": "chore",
 			"semanticCommitScope": "deps-node"
