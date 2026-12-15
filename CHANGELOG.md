@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `package-managers/bun` の Bun ランタイムのグループが、`mise.toml`（`mise` manager）と `oven/bun` の Docker イメージも対象にするようにした。版を `mise.toml` へ移しても、開発・CI・Docker build の版が 1 本の PR にまとまる。
 - CI の Codecov アップロードの認証を、`CODECOV_TOKEN` から OIDC（`use_oidc: true`）に切り替えました。
 
+### Fixed
+
+- `build-dist.yml` と `lockfile-check.yml` のシェルで、変数の展開を引用符で囲み、共有の `workflow-lint`（shellcheck の SC2086）の指摘を解消しました。
+
 ## [2.8.1] - 2026-12-09
 
 > ※ `v2.8.0` は npm 未公開（`release.yml` の `package-output` 未作成による失敗）のため、変更内容はすべて `2.8.1` に統合しています。
