@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Comparing changes against origin/$BASE"
-          CHANGED=$(git diff --name-only origin/$BASE..HEAD)
+          CHANGED=$(git diff --name-only "origin/${BASE}..HEAD")
           echo "$CHANGED"
           if echo "$CHANGED" | grep -q "^package.json$"; then
               if echo "$CHANGED" | grep -q "^bun.lock$"; then
