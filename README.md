@@ -13,7 +13,8 @@ Renovateの設定を一元管理するためのリポジトリ
 # ※ npm で 404 になる場合: パッケージが未公開/非公開、または権限がありません
 bunx @scottlz0310/renovate-config-init
 
-# このリポジトリを clone して開発/動作確認する場合
+# このリポジトリを clone して開発/動作確認する場合（Bun と Node.js の版は mise.toml。`mise install` で入れる）
+mise install
 bun install
 bun run dev
 

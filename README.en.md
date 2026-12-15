@@ -16,7 +16,8 @@ This repository provides:
 # Note: if you see a 404, the package may be unpublished/private or you may not have access.
 bunx @scottlz0310/renovate-config-init
 
-# If you're running from this repository (local development)
+# If you're running from this repository (local development; Bun and Node.js versions are pinned in mise.toml, install them with `mise install`)
+mise install
 bun install
 bun run dev
 
