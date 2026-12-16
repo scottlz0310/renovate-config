@@ -37,6 +37,11 @@
       "addLabels": ["github-actions"]
     },
     {
+      "description": "Pinning a digest adds no new version (it fixes the one the tag already resolves to), so skip the release age wait. The tag has no usable release timestamp, which would leave renovate/stability-days pending forever",
+      "matchUpdateTypes": ["pinDigest"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Keep the shared lint in one PR: the lefthook remote ref (commit time) and the composite action pin (CI) must point to the same release",
       "matchPackageNames": ["scottlz0310/.github"],
       "groupName": "shared lint"

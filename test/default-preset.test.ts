@@ -179,6 +179,26 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
+		["pinDigest", null],
+		["digest", "3 days"],
+		["minor", "3 days"],
+	])(
+		"github-actions の %s 更新の待機日数は %s になる",
+		async (updateType, age) => {
+			const config = await resolve([prefix]);
+			const result = await applyPackageRules({
+				...config,
+				manager: "github-actions",
+				datasource: "github-tags",
+				depName: "actions/checkout",
+				depType: "action",
+				updateType,
+			});
+			expect(result.minimumReleaseAge).toBe(age);
+		},
+	);
+
+	it.each([
 		["npm", "npm", "3 days"],
 		["node-version", "nodenv", "5 days"],
 	])(

@@ -295,6 +295,7 @@ renovate-config-init --help
 - 標準の公開後待機期間は3日（`minimumReleaseAge: "3 days"`）。`internalChecksFilter: "strict"` で待機中の版によるブランチ作成を抑制
 - 手動マージを前提とし、GitHub Actions・言語別・`config:recommended` 由来の既存グループ化は維持
 - GitHub Actions の `uses:` は、タグ指定のものを commit SHA 固定（`# v7.0.1` の版コメント付き）に直す PR を作り、以降の更新も SHA で追従する（`helpers:pinGitHubActionDigests`）。タグは付け替えられるため、SHA 固定でサプライチェーン攻撃を防ぐ
+- SHA 固定（`pinDigest`）の更新だけは、公開後の待機（`minimumReleaseAge`）を適用しない。固定は新しい版を取り込まず、固定対象のタグに公開日時が取れないと `renovate/stability-days` が pending のままになるため
 - lockfile maintenance は公開日時を持たないため `minimumReleaseAge: null` とする（これだけで maintenance を有効化しない）
 - lefthook の `remotes` の `ref`（GitHub 上のリポジトリで `x.y.z` 形式のタグ）を更新する。`scottlz0310/.github` の共有 lint は、`ref` と composite action を 1 本の PR にまとめる
 
