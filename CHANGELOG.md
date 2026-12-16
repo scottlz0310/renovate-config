@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- 標準プリセット（`presets/default.json`）に `helpers:pinGitHubActionDigests` を追加し、GitHub Actions の `uses:` を commit SHA で固定する（`# v7.0.1` の版コメント付き）。タグ指定のものは、SHA 固定に直す PR が作られ、以降の更新も SHA で追従する。タグは付け替えられるため、固定でサプライチェーン攻撃を防ぐ。
 - `.gitignore` に `.env.*`（`.env.example` は除く）を追加し、`.env.production` などの環境変数ファイルを誤ってコミットしないようにした個別に並べていた `.env.*` の行（6 行）は、これに統合した。
 - `package-managers/bun` は、`.bun-version` と `mise.toml` の Bun の更新候補を、npm / GitHub Releases ではなく Docker Hub の公式イメージ `oven/bun` の `-alpine` タグから選ぶ。配信元ごとに公開時刻が違い、待機期間の境目で 1 本の PR に違う版が入っていた。
 - `package-managers/bun` の Bun ランタイムのグループが、`mise.toml`（`mise` manager）と `oven/bun` の Docker イメージも対象にするようにした。版を `mise.toml` へ移しても、開発・CI・Docker build の版が 1 本の PR にまとまる。

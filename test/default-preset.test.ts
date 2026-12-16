@@ -160,6 +160,25 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
+		["github-actions", "github-tags", "actions/checkout", true],
+		["npm", "npm", "example", false],
+	])(
+		"%s の依存は commit SHA への固定が有効になる: %s",
+		async (manager, datasource, depName, pinDigests) => {
+			const config = await resolve([prefix]);
+			const result = await applyPackageRules({
+				...config,
+				manager,
+				datasource,
+				depName,
+				depType: manager === "github-actions" ? "action" : "dependencies",
+				updateType: "patch",
+			});
+			expect(result.pinDigests).toBe(pinDigests);
+		},
+	);
+
+	it.each([
 		["npm", "npm", "3 days"],
 		["node-version", "nodenv", "5 days"],
 	])(
