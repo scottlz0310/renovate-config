@@ -32,11 +32,6 @@ $RECYCLE.BIN/
 
 # Environment files
 .env
-.env.local
-.env.development.local
-.env.*.local
-.env.test.local
-.env.production.local
 
 # IDE files
 .vscode/*
@@ -94,7 +89,6 @@ PATCHES/
 *.vsix
 .cache
 .cache/
-.env.test
 .eslintcache
 .grunt
 .history/
@@ -186,3 +180,7 @@ wheels/
 # Auto-generated entries from templates
 dist
 !dist/
+
+# 環境変数（テンプレートだけ追跡する）
+.env.*
+!.env.example
