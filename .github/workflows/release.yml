@@ -35,7 +35,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.draft.outputs.target_sha }}
 
@@ -76,7 +76,7 @@ jobs:
           grep -q '^package/presets/' package-files.txt
 
       - name: Upload npm payload
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: npm-payload
           path: package-output/*.tgz
@@ -106,7 +106,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Download expected tarball
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: npm-payload
           path: expected
