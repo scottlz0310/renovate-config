@@ -50,7 +50,7 @@
 		"ajv": "^8.20.0",
 		"ajv-formats": "^3.0.1",
 		"knip": "^6.56.0",
-		"lefthook": "^2.3.2",
+		"lefthook": "^2.3.3",
 		"renovate": "^45.32.5",
 		"tsx": "^4.23.16",
 		"typescript": "^7.0.2",
