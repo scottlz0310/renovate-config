@@ -16,7 +16,7 @@
         "ajv-formats": "^3.0.1",
         "knip": "^6.56.0",
         "lefthook": "^2.3.3",
-        "renovate": "^45.35.4",
+        "renovate": "^45.38.0",
         "tsx": "^4.23.16",
         "typescript": "^7.0.2",
         "vitest": "^5.1.2",
