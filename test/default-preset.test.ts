@@ -9,7 +9,9 @@ import { init, reset } from "renovate/dist/util/cache/memory/index.js";
 import { GithubHttp } from "renovate/dist/util/http/github.js";
 import { applyPackageRules } from "renovate/dist/util/package-rules/index.js";
 import { ensureDependencyDashboard } from "renovate/dist/workers/repository/dependency-dashboard.js";
+import { branchifyUpgrades } from "renovate/dist/workers/repository/updates/branchify.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isCandidate } from "../scripts/global-automerge.js";
 import { OPTION_PRESETS } from "../src/detector.js";
 
 const ensureIssue = vi.fn();
@@ -184,6 +186,106 @@ describe("標準プリセットの入口と更新方針", () => {
 			);
 		},
 	);
+
+	const aged = () =>
+		new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+	const digestDep = (depName: string, depType: string, datasource: string) => ({
+		depName,
+		packageName: depName,
+		depType,
+		datasource,
+		currentValue: "v1",
+		currentDigest: "a",
+		updates: [
+			{
+				updateType: "digest",
+				newDigest: "b",
+				newValue: "v1",
+				releaseTimestamp: aged(),
+			},
+		],
+	});
+	const minorDep = (depName: string, depType: string, datasource: string) => ({
+		depName,
+		packageName: depName,
+		depType,
+		datasource,
+		currentValue: "v1.0.0",
+		currentVersion: "1.0.0",
+		updates: [
+			{
+				updateType: "minor",
+				newVersion: "1.1.0",
+				newValue: "v1.1.0",
+				releaseTimestamp: aged(),
+			},
+		],
+	});
+
+	it.each([
+		{
+			name: "action と再利用ワークフローの digest だけ",
+			deps: [
+				digestDep("actions/checkout", "action", "github-tags"),
+				digestDep("org/repo", "workflow", "github-tags"),
+			],
+			expected: [{ deps: ["actions/checkout", "org/repo"], candidate: true }],
+		},
+		{
+			name: "container と service の digest だけ",
+			deps: [
+				digestDep("node", "container", "docker"),
+				digestDep("postgres", "service", "docker"),
+			],
+			expected: [{ deps: ["node", "postgres"], candidate: false }],
+		},
+		{
+			name: "action の digest と container の digest が同居",
+			deps: [
+				digestDep("actions/checkout", "action", "github-tags"),
+				digestDep("node", "container", "docker"),
+			],
+			expected: [
+				{ deps: ["actions/checkout"], candidate: true },
+				{ deps: ["node"], candidate: false },
+			],
+		},
+		{
+			name: "action の minor と service の digest が同居",
+			deps: [
+				minorDep("actions/checkout", "action", "github-tags"),
+				digestDep("postgres", "service", "docker"),
+			],
+			expected: [
+				{ deps: ["actions/checkout"], candidate: true },
+				{ deps: ["postgres"], candidate: false },
+			],
+		},
+	])("PR 単位の集中オートマージ候補: $name", async ({ deps, expected }) => {
+		const config = await resolve([prefix]);
+		const { branches } = await branchifyUpgrades(
+			{ ...config, repoIsOnboarded: true, errors: [], warnings: [] },
+			{
+				"github-actions": [{ packageFile: ".github/workflows/ci.yml", deps }],
+			},
+		);
+		const actual = branches
+			.map((branch) => ({
+				deps: branch.upgrades.map((upgrade) => upgrade.depName).sort(),
+				candidate: isCandidate({
+					labels: [...(branch.labels ?? []), ...(branch.addLabels ?? [])].map(
+						(name: string) => ({ name }),
+					),
+					isDraft: false,
+					isCrossRepository: false,
+					headRefName: branch.branchName,
+					author: { login: "app/renovate" },
+					baseRefName: "main",
+				}),
+			}))
+			.sort((a, b) => a.deps[0].localeCompare(b.deps[0]));
+		expect(actual).toEqual(expected);
+	});
 
 	it.each([
 		["github-actions", "github-tags", "actions/checkout", true],

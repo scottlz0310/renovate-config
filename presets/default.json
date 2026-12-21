@@ -37,6 +37,12 @@
       "addLabels": ["github-actions"]
     },
     {
+      "description": "Keep the Docker images a workflow references (docker, container, service) out of the PR of the repository references (action, workflow). A PR carries the union of the labels of its updates, so sharing a PR would let the automerge-candidate label of an action digest merge an image update that is meant for a person",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["docker", "container", "service"],
+      "groupName": "GitHub Actions container images"
+    },
+    {
       "description": "Pinning a digest adds no new version (it fixes the one the tag already resolves to), so skip the release age wait. The tag has no usable release timestamp, which would leave renovate/stability-days pending forever",
       "matchUpdateTypes": ["pinDigest"],
       "minimumReleaseAge": null
