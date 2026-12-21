@@ -1,0 +1,32 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Opt-in preset for repositories that pin the Node.js runtime in both mise.toml and a Dockerfile (node image). Keeps the two in one PR with the same version, so that the version-lint of scottlz0310/.github does not fail on a PR that moves only one of them.",
+	"packageRules": [
+		{
+			"description": "Keep the Node.js runtime in one PR whether the version lives in mise.toml or in the node image of a Dockerfile, so that development, CI and the Docker build do not drift apart",
+			"matchManagers": [
+				"mise",
+				"dockerfile"
+			],
+			"matchPackageNames": [
+				"node"
+			],
+			"groupName": "Node.js runtime",
+			"semanticCommitType": "chore",
+			"semanticCommitScope": "deps-node"
+		},
+		{
+			"description": "Take Node.js runtime releases from the official node image for every file that pins it. mise.toml (node-version datasource) and Dockerfile (Docker Hub) would otherwise see a release at different times and leave one PR with different versions. The -alpine tag is the one followed, because tags of one release are pushed at different times and the node images here use the alpine variant. The 5 day wait that languages/nodejs sets for the node-version datasource keys on the datasource declared by the manager, so it still applies to mise.toml after the override and is replaced here by the wait of the image; list this preset after languages/nodejs",
+			"matchManagers": [
+				"mise"
+			],
+			"matchPackageNames": [
+				"node"
+			],
+			"overrideDatasource": "docker",
+			"overridePackageName": "node",
+			"extractVersion": "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
+			"minimumReleaseAge": "3 days"
+		}
+	]
+}

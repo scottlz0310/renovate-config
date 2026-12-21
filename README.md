@@ -73,19 +73,20 @@ CLIがプロジェクト構成を自動検出し、最適な `renovate.json` を
 
 ## 対応言語・環境
 
-| 言語/環境              | プリセット               | 説明                                                                                                                  |
-| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Node.js                | `languages/nodejs`       | npm datasource の依存パッケージ（標準の公開後 3 日待機）。Node ランタイム本体（`node-version` datasource）は 5 日待機 |
-| Node.js (major opt-in) | `languages/nodejs-major` | Node.js メジャーバージョン更新を有効化（engines/nvm/Docker 対応）                                                     |
-| TypeScript             | `languages/typescript`   | TypeScript 関連                                                                                                       |
-| Android                | `languages/android`      | Android (Kotlin/Java, Gradle)                                                                                         |
-| Python                 | `languages/python`       | uv/pyproject.toml                                                                                                     |
-| Docker                 | `languages/docker`       | Dockerfile, docker-compose                                                                                            |
-| Go                     | `languages/go`           | Go modules                                                                                                            |
-| Rust                   | `languages/rust`         | Cargo                                                                                                                 |
-| C#                     | `languages/csharp`       | NuGet, .NET                                                                                                           |
-| PowerShell             | `languages/powershell`   | PowerShell Gallery の `Install-Module -RequiredVersion`（注釈付き）                                                   |
-| C++                    | `languages/cpp`          | Conan, vcpkg, CMake                                                                                                   |
+| 言語/環境               | プリセット                | 説明                                                                                                                  |
+| ----------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Node.js                 | `languages/nodejs`        | npm datasource の依存パッケージ（標準の公開後 3 日待機）。Node ランタイム本体（`node-version` datasource）は 5 日待機 |
+| Node.js (major opt-in)  | `languages/nodejs-major`  | Node.js メジャーバージョン更新を有効化（engines/nvm/Docker 対応）                                                     |
+| Node.js (Docker opt-in) | `languages/nodejs-docker` | `mise.toml` と Dockerfile の `node` イメージの版を同じ PR・同じ版で更新                                               |
+| TypeScript              | `languages/typescript`    | TypeScript 関連                                                                                                       |
+| Android                 | `languages/android`       | Android (Kotlin/Java, Gradle)                                                                                         |
+| Python                  | `languages/python`        | uv/pyproject.toml                                                                                                     |
+| Docker                  | `languages/docker`        | Dockerfile, docker-compose                                                                                            |
+| Go                      | `languages/go`            | Go modules                                                                                                            |
+| Rust                    | `languages/rust`          | Cargo                                                                                                                 |
+| C#                      | `languages/csharp`        | NuGet, .NET                                                                                                           |
+| PowerShell              | `languages/powershell`    | PowerShell Gallery の `Install-Module -RequiredVersion`（注釈付き）                                                   |
+| C++                     | `languages/cpp`           | Conan, vcpkg, CMake                                                                                                   |
 
 `languages/android` は、リポジトリ内の `.ktlint-version`（`1.8.0` のように `x.y.z` だけを書いたファイル）から ktlint の版を検出し、[ktlint/ktlint](https://github.com/ktlint/ktlint) の GitHub Releases で更新を提案します。CI・lefthook・インストールスクリプトがこのファイルを読む構成にすると、版の定義を 1 か所にできます。
 
@@ -233,6 +234,27 @@ Bunを使うリポジトリでは、言語プリセットに加えて `package-m
 		"github>scottlz0310/renovate-config//presets/default",
 		"github>scottlz0310/renovate-config//presets/languages/nodejs",
 		"github>scottlz0310/renovate-config//presets/languages/nodejs-major"
+	]
+}
+```
+
+## Node.js ランタイムの版を mise.toml と Dockerfile で揃える（opt-in）
+
+`mise.toml` と Dockerfile（`node` イメージ）の両方で Node.js の版を固定しているリポジトリは、`languages/nodejs-docker` を `languages/nodejs` の**後ろに**`extends` します。
+
+- 2 つの更新を `Node.js runtime` の 1 本の PR にまとめます。
+- `mise.toml` の更新候補も、Docker Hub の公式イメージ `node` の `-alpine` タグから選びます。`mise.toml`（`node-version`）と Dockerfile（Docker Hub）は公開時刻も待機期間（5 日と 3 日）も違い、そのままでは片方だけが先に更新されて、`scottlz0310/.github` の `version-lint` が失敗します。待機期間は Docker イメージ側の 3 日にそろえます。
+- Dockerfile も `-alpine` を使ってください。同じ版でもタグごとに公開時刻が違うため、他の variant では待機期間の境目で版がずれることがあります。
+- Docker を使わないリポジトリは、このプリセットを入れません（`node-version` の 5 日待機のままです）。
+
+```json
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": [
+		"github>scottlz0310/renovate-config//presets/default",
+		"github>scottlz0310/renovate-config//presets/languages/nodejs",
+		"github>scottlz0310/renovate-config//presets/languages/docker",
+		"github>scottlz0310/renovate-config//presets/languages/nodejs-docker"
 	]
 }
 ```

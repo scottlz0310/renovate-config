@@ -68,6 +68,7 @@ Use: `github>scottlz0310/renovate-config//presets/languages/<name>`
 
 - `nodejs` — npm packages use the default 3-day wait after publish; the Node.js runtime itself (`node-version` datasource) waits 5 days, because what has to catch up there is other vendors' build images rather than the package itself
 - `nodejs-major` — opt-in preset to enable Node.js major version updates (engines/nvm/nodenv/Docker)
+- `nodejs-docker` — opt-in preset for repositories that pin Node.js in both `mise.toml` and a Dockerfile `node` image; keeps the two in one PR with the same version (see below)
 - `typescript`
 - `android` — also detects the ktlint version from a `.ktlint-version` file (containing only `x.y.z`, e.g. `1.8.0`) and proposes updates from the [ktlint/ktlint](https://github.com/ktlint/ktlint) GitHub Releases
 - `python`
@@ -131,6 +132,27 @@ The `languages/nodejs-major` preset enables Node.js major version updates, which
 		"github>scottlz0310/renovate-config//presets/default",
 		"github>scottlz0310/renovate-config//presets/languages/nodejs",
 		"github>scottlz0310/renovate-config//presets/languages/nodejs-major"
+	]
+}
+```
+
+## Keeping Node.js in mise.toml and a Dockerfile in step (opt-in)
+
+A repository that pins Node.js in both `mise.toml` and a Dockerfile (`node` image) extends `languages/nodejs-docker` **after** `languages/nodejs`.
+
+- Both updates go into one `Node.js runtime` PR.
+- The candidates for `mise.toml` are also taken from the `-alpine` tags of the official `node` image on Docker Hub. `mise.toml` (`node-version`) and the Dockerfile (Docker Hub) see a release at different times and wait different periods (5 and 3 days), so on their own one of them is updated first and the `version-lint` of `scottlz0310/.github` fails. The wait is aligned to the 3 days of the Docker image.
+- Use the `-alpine` variant in the Dockerfile too: tags of one release are pushed at different times, so other variants can briefly end up on a different version.
+- Repositories without Docker do not use this preset and keep the 5-day wait of `node-version`.
+
+```json
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": [
+		"github>scottlz0310/renovate-config//presets/default",
+		"github>scottlz0310/renovate-config//presets/languages/nodejs",
+		"github>scottlz0310/renovate-config//presets/languages/docker",
+		"github>scottlz0310/renovate-config//presets/languages/nodejs-docker"
 	]
 }
 ```
