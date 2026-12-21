@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- opt-in プリセット `languages/nodejs-docker` を追加した。`mise.toml` と Dockerfile（`node` イメージ）の両方で Node.js の版を固定しているリポジトリで、2 つの更新を `Node.js runtime` の 1 本の PR にまとめ、同じ版にそろえる。`mise.toml` の候補は Docker Hub の公式 `node` イメージの `-alpine` タグから選び、待機期間はイメージ側の 3 日にそろえる（`node-version` の 5 日待機と公開時刻の違いで、片方だけが先に更新されて `version-lint` が失敗していた）。Dockerfile の `FROM` は `node`・`library/node`・`docker.io/node`・`docker.io/library/node`・`index.docker.io/library/node` のいずれの書き方でも対象にする（Renovate の抽出結果でパッケージ名が変わるため）。`languages/nodejs` の後ろに `extends` する。
 - `presets/default.json` で、GitHub Actions のリポジトリ参照（`action`・`workflow`）の `digest` 更新にも集中オートマージの候補ラベル（`automerge-candidate`）を付ける。待機が解けた digest の PR が、人が手でマージするまで残り続けないようにするため。Dockerfile、ワークフローが参照する Docker イメージ（`docker`・`container`・`service`）、他の manager の `digest` 更新は対象外（従来どおり人が確認する）。あわせて、ワークフローが参照する Docker イメージ（`docker`・`container`・`service`）を `GitHub Actions container images` の別グループにし、リポジトリ参照と同じ PR にならないようにした（PR のラベルは各更新の和集合のため、同じ PR だと Docker イメージの更新まで自動マージの候補になる）。
 - 共有 lint（`scottlz0310/.github` の `workflow-lint`）を、commit 時（lefthook）と CI に導入した。ワークフローの構文と意味を検査する。
 - `presets/default.json` に、lefthook の `remotes` の `ref`（GitHub 上のリポジトリで `x.y.z` 形式のタグ）を追跡する custom manager を追加した。`v1` のような移動タグやブランチは対象にしない。`scottlz0310/.github` の共有 lint は、`ref` と composite action の更新を 1 本の PR にまとめ、commit 時と CI の版がずれないようにした（scottlz0310/.github#5）
