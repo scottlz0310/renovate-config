@@ -201,6 +201,27 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
+		["dockerfile", "docker", "node", "timestamp-required"],
+		["github-actions", "github-tags", "actions/checkout", "timestamp-optional"],
+	])(
+		"%s（%s: %s）の digest 更新の公開日時の扱いは %s になる",
+		async (manager, datasource, depName, behaviour) => {
+			const config = await resolve([prefix]);
+			const result = await applyPackageRules({
+				...config,
+				minimumReleaseAgeBehaviour: "timestamp-required",
+				manager,
+				datasource,
+				depName,
+				depType: manager === "github-actions" ? "action" : "final",
+				updateType: "digest",
+			});
+			expect(result.minimumReleaseAge).toBe("3 days");
+			expect(result.minimumReleaseAgeBehaviour).toBe(behaviour);
+		},
+	);
+
+	it.each([
 		["npm", "npm", "3 days"],
 		["node-version", "nodenv", "5 days"],
 	])(

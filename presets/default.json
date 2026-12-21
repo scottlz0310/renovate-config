@@ -42,7 +42,8 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "A digest update moves the commit a floating tag (v7, main) points to, and such a tag has no release timestamp, so renovate/stability-days stays pending forever. Keep the minimumReleaseAge wait wherever a timestamp exists and let the update through where it does not",
+      "description": "A digest update of a GitHub Action moves the commit a floating tag (v7) points to, and such a tag has no release timestamp, so renovate/stability-days stays pending forever. Keep the minimumReleaseAge wait wherever a timestamp exists and let the update through where it does not. Limited to GitHub Actions: Docker image digests are not relaxed, because a registry without a timestamp would otherwise bypass the wait",
+      "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["digest"],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
