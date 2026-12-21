@@ -201,11 +201,27 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
-		["dockerfile", "docker", "node", "timestamp-required"],
-		["github-actions", "github-tags", "actions/checkout", "timestamp-optional"],
+		["dockerfile", "final", "docker", "node", "timestamp-required"],
+		[
+			"github-actions",
+			"action",
+			"github-tags",
+			"actions/checkout",
+			"timestamp-optional",
+		],
+		[
+			"github-actions",
+			"workflow",
+			"github-tags",
+			"org/repo",
+			"timestamp-optional",
+		],
+		["github-actions", "docker", "docker", "node", "timestamp-required"],
+		["github-actions", "container", "docker", "node", "timestamp-required"],
+		["github-actions", "service", "docker", "postgres", "timestamp-required"],
 	])(
-		"%s（%s: %s）の digest 更新の公開日時の扱いは %s になる",
-		async (manager, datasource, depName, behaviour) => {
+		"%s（depType %s、%s: %s）の digest 更新の公開日時の扱いは %s になる",
+		async (manager, depType, datasource, depName, behaviour) => {
 			const config = await resolve([prefix]);
 			const result = await applyPackageRules({
 				...config,
@@ -213,7 +229,7 @@ describe("標準プリセットの入口と更新方針", () => {
 				manager,
 				datasource,
 				depName,
-				depType: manager === "github-actions" ? "action" : "final",
+				depType,
 				updateType: "digest",
 			});
 			expect(result.minimumReleaseAge).toBe("3 days");
