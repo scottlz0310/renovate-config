@@ -179,15 +179,16 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
-		["pinDigest", null],
-		["digest", "3 days"],
-		["minor", "3 days"],
+		["pinDigest", null, "timestamp-required"],
+		["digest", "3 days", "timestamp-optional"],
+		["minor", "3 days", "timestamp-required"],
 	])(
-		"github-actions の %s 更新の待機日数は %s になる",
-		async (updateType, age) => {
+		"github-actions の %s 更新の待機日数は %s、公開日時の扱いは %s になる",
+		async (updateType, age, behaviour) => {
 			const config = await resolve([prefix]);
 			const result = await applyPackageRules({
 				...config,
+				minimumReleaseAgeBehaviour: "timestamp-required",
 				manager: "github-actions",
 				datasource: "github-tags",
 				depName: "actions/checkout",
@@ -195,6 +196,7 @@ describe("標準プリセットの入口と更新方針", () => {
 				updateType,
 			});
 			expect(result.minimumReleaseAge).toBe(age);
+			expect(result.minimumReleaseAgeBehaviour).toBe(behaviour);
 		},
 	);
 
