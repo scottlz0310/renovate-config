@@ -179,15 +179,16 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
-		["pinDigest", null],
-		["digest", "3 days"],
-		["minor", "3 days"],
+		["pinDigest", null, "timestamp-required"],
+		["digest", "3 days", "timestamp-optional"],
+		["minor", "3 days", "timestamp-required"],
 	])(
-		"github-actions の %s 更新の待機日数は %s になる",
-		async (updateType, age) => {
+		"github-actions の %s 更新の待機日数は %s、公開日時の扱いは %s になる",
+		async (updateType, age, behaviour) => {
 			const config = await resolve([prefix]);
 			const result = await applyPackageRules({
 				...config,
+				minimumReleaseAgeBehaviour: "timestamp-required",
 				manager: "github-actions",
 				datasource: "github-tags",
 				depName: "actions/checkout",
@@ -195,6 +196,44 @@ describe("標準プリセットの入口と更新方針", () => {
 				updateType,
 			});
 			expect(result.minimumReleaseAge).toBe(age);
+			expect(result.minimumReleaseAgeBehaviour).toBe(behaviour);
+		},
+	);
+
+	it.each([
+		["dockerfile", "final", "docker", "node", "timestamp-required"],
+		[
+			"github-actions",
+			"action",
+			"github-tags",
+			"actions/checkout",
+			"timestamp-optional",
+		],
+		[
+			"github-actions",
+			"workflow",
+			"github-tags",
+			"org/repo",
+			"timestamp-optional",
+		],
+		["github-actions", "docker", "docker", "node", "timestamp-required"],
+		["github-actions", "container", "docker", "node", "timestamp-required"],
+		["github-actions", "service", "docker", "postgres", "timestamp-required"],
+	])(
+		"%s（depType %s、%s: %s）の digest 更新の公開日時の扱いは %s になる",
+		async (manager, depType, datasource, depName, behaviour) => {
+			const config = await resolve([prefix]);
+			const result = await applyPackageRules({
+				...config,
+				minimumReleaseAgeBehaviour: "timestamp-required",
+				manager,
+				datasource,
+				depName,
+				depType,
+				updateType: "digest",
+			});
+			expect(result.minimumReleaseAge).toBe("3 days");
+			expect(result.minimumReleaseAgeBehaviour).toBe(behaviour);
 		},
 	);
 
