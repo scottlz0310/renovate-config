@@ -24,9 +24,6 @@ bun run dev
 # Install globally (from npm registry)
 bun add --global @scottlz0310/renovate-config-init
 
-# Install directly from GitHub
-bun add --global git+https://github.com/scottlz0310/renovate-config.git
-
 # Then run in your project
 cd your-project
 renovate-config-init

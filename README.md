@@ -21,9 +21,6 @@ bun run dev
 # グローバルインストール（npm レジストリから）
 bun add --global @scottlz0310/renovate-config-init
 
-# GitHubから直接インストール
-bun add --global git+https://github.com/scottlz0310/renovate-config.git
-
 # プロジェクトディレクトリで実行
 cd your-project
 renovate-config-init
