@@ -160,6 +160,32 @@ describe("標準プリセットの入口と更新方針", () => {
 	);
 
 	it.each([
+		["github-actions", "action", "github-tags", true],
+		["github-actions", "workflow", "github-tags", true],
+		["github-actions", "docker", "docker", false],
+		["github-actions", "container", "docker", false],
+		["github-actions", "service", "docker", false],
+		["dockerfile", "final", "docker", false],
+		["npm", "dependencies", "npm", false],
+	])(
+		"digest 更新の集中オートマージ候補ラベル: %s（depType %s、%s）は %s",
+		async (manager, depType, datasource, candidate) => {
+			const config = await resolve([prefix]);
+			const result = await applyPackageRules({
+				...config,
+				manager,
+				datasource,
+				depName: "example",
+				depType,
+				updateType: "digest",
+			});
+			expect(result.addLabels?.includes("automerge-candidate") ?? false).toBe(
+				candidate,
+			);
+		},
+	);
+
+	it.each([
 		["github-actions", "github-tags", "actions/checkout", true],
 		["npm", "npm", "example", false],
 	])(

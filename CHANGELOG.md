@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `presets/default.json` で、GitHub Actions のリポジトリ参照（`action`・`workflow`）の `digest` 更新にも集中オートマージの候補ラベル（`automerge-candidate`）を付ける。待機が解けた digest の PR が、人が手でマージするまで残り続けないようにするため。Dockerfile、ワークフローが参照する Docker イメージ（`docker`・`container`・`service`）、他の manager の `digest` 更新は対象外（従来どおり人が確認する）。
 - 共有 lint（`scottlz0310/.github` の `workflow-lint`）を、commit 時（lefthook）と CI に導入した。ワークフローの構文と意味を検査する。
 - `presets/default.json` に、lefthook の `remotes` の `ref`（GitHub 上のリポジトリで `x.y.z` 形式のタグ）を追跡する custom manager を追加した。`v1` のような移動タグやブランチは対象にしない。`scottlz0310/.github` の共有 lint は、`ref` と composite action の更新を 1 本の PR にまとめ、commit 時と CI の版がずれないようにした（scottlz0310/.github#5）
 

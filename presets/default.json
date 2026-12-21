@@ -59,6 +59,13 @@
       "addLabels": ["automerge-candidate"]
     },
     {
+      "description": "Digest updates of the repository references of GitHub Actions (action, workflow) are candidates too, so they do not pile up once the wait is over. Docker images referenced from a workflow and the other managers are left to a person",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action", "workflow"],
+      "matchUpdateTypes": ["digest"],
+      "addLabels": ["automerge-candidate"]
+    },
+    {
       "description": "Lock file maintenance is merged by the central workflow only after all individual updates are done",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "addLabels": ["automerge-candidate", "lockfile-maintenance"]
