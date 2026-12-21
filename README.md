@@ -244,6 +244,7 @@ Bunを使うリポジトリでは、言語プリセットに加えて `package-m
 
 - 2 つの更新を `Node.js runtime` の 1 本の PR にまとめます。
 - `mise.toml` の更新候補も、Docker Hub の公式イメージ `node` の `-alpine` タグから選びます。`mise.toml`（`node-version`）と Dockerfile（Docker Hub）は公開時刻も待機期間（5 日と 3 日）も違い、そのままでは片方だけが先に更新されて、`scottlz0310/.github` の `version-lint` が失敗します。待機期間は Docker イメージ側の 3 日にそろえます。
+- 対象は Docker Hub の公式 `node` イメージです。Dockerfile の `FROM` は `node`・`library/node`・`docker.io/node`・`docker.io/library/node`・`index.docker.io/library/node` のどの書き方でも同じ PR になります（他のレジストリのイメージは対象外）。
 - Dockerfile も `-alpine` を使ってください。同じ版でもタグごとに公開時刻が違うため、他の variant では待機期間の境目で版がずれることがあります。
 - Docker を使わないリポジトリは、このプリセットを入れません（`node-version` の 5 日待機のままです）。
 

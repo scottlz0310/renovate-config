@@ -142,6 +142,7 @@ A repository that pins Node.js in both `mise.toml` and a Dockerfile (`node` imag
 
 - Both updates go into one `Node.js runtime` PR.
 - The candidates for `mise.toml` are also taken from the `-alpine` tags of the official `node` image on Docker Hub. `mise.toml` (`node-version`) and the Dockerfile (Docker Hub) see a release at different times and wait different periods (5 and 3 days), so on their own one of them is updated first and the `version-lint` of `scottlz0310/.github` fails. The wait is aligned to the 3 days of the Docker image.
+- The Dockerfile image has to be the official `node` image of Docker Hub. `FROM` may spell it `node`, `library/node`, `docker.io/node`, `docker.io/library/node` or `index.docker.io/library/node`; images of other registries are not covered.
 - Use the `-alpine` variant in the Dockerfile too: tags of one release are pushed at different times, so other variants can briefly end up on a different version.
 - Repositories without Docker do not use this preset and keep the 5-day wait of `node-version`.
 

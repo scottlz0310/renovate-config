@@ -8,9 +8,7 @@
 				"mise",
 				"dockerfile"
 			],
-			"matchPackageNames": [
-				"node"
-			],
+			"matchPackageNames": ["node", "library/node", "docker.io/node", "docker.io/library/node", "index.docker.io/library/node"],
 			"groupName": "Node.js runtime",
 			"semanticCommitType": "chore",
 			"semanticCommitScope": "deps-node"

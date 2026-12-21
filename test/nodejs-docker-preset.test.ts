@@ -5,6 +5,7 @@ import { GlobalConfig } from "renovate/dist/config/global.js";
 import { mergeChildConfig } from "renovate/dist/config/utils.js";
 import { DockerDatasource } from "renovate/dist/modules/datasource/docker/index.js";
 import { NodeVersionDatasource } from "renovate/dist/modules/datasource/node-version/index.js";
+import { extractPackageFile } from "renovate/dist/modules/manager/dockerfile/extract.js";
 import { init, reset } from "renovate/dist/util/cache/memory/index.js";
 import { fetchUpdates } from "renovate/dist/workers/repository/process/fetch.js";
 import { branchifyUpgrades } from "renovate/dist/workers/repository/updates/branchify.js";
@@ -28,8 +29,14 @@ function releases(versions: Record<string, number>, suffix = "") {
 	};
 }
 
-// 利用側と同じく、mise と Dockerfile の 2 つが Node.js を固定している状態
-function packageFiles() {
+// 利用側と同じく、mise と Dockerfile の 2 つが Node.js を固定している状態。
+// Dockerfile は Renovate の抽出結果をそのまま使う（イメージの書き方で depName / packageName が変わる）
+async function packageFiles(image: string) {
+	const dockerfile = await extractPackageFile(
+		`FROM ${image}:26.15.0-alpine AS runtime\n`,
+		"Dockerfile",
+		{},
+	);
 	return {
 		mise: [
 			{
@@ -44,20 +51,7 @@ function packageFiles() {
 				],
 			},
 		],
-		dockerfile: [
-			{
-				packageFile: "Dockerfile",
-				deps: [
-					{
-						depName: "node",
-						packageName: "node",
-						currentValue: "26.15.0-alpine",
-						datasource: "docker",
-						depType: "final",
-					},
-				],
-			},
-		],
+		dockerfile: [{ packageFile: "Dockerfile", deps: dockerfile?.deps ?? [] }],
 	};
 }
 
@@ -87,7 +81,7 @@ function expected(version: string) {
 	];
 }
 
-async function branches(presets: string[]) {
+async function branches(presets: string[], image = "node") {
 	const config = mergeChildConfig(getConfig(), {
 		repository: "another-owner/consumer",
 		minimumReleaseAge: "3 days",
@@ -98,7 +92,7 @@ async function branches(presets: string[]) {
 		warnings: [],
 		packageRules: presets.flatMap(readRules),
 	});
-	const files = packageFiles();
+	const files = await packageFiles(image);
 	await fetchUpdates(config, files);
 	const result = await branchifyUpgrades(config, files);
 	return result.branches.map((branch) => ({
@@ -150,6 +144,29 @@ describe("languages/nodejs-docker preset", () => {
 			expect(await branches(optIn)).toEqual(expected(version));
 		},
 	);
+
+	it.each([
+		"node",
+		"library/node",
+		"docker.io/node",
+		"docker.io/library/node",
+		"index.docker.io/library/node",
+	])(
+		"Dockerfile の %s:*-alpine も mise.toml と同じ版の 1 本の PR になる",
+		async (image) => {
+			publish({ plain: 4, alpine: 4 });
+			expect(await branches(optIn, image)).toEqual(expected("26.15.2"));
+		},
+	);
+
+	it("他のレジストリの node イメージは対象にしない", async () => {
+		publish({ plain: 4, alpine: 4 });
+		const result = await branches(optIn, "ghcr.io/another-owner/node");
+		expect(result.map((branch) => branch.updates).sort()).toEqual([
+			["Dockerfile=26.15.2-alpine"],
+			["mise.toml=26.15.2"],
+		]);
+	});
 
 	it("opt-in しないと、mise.toml と Dockerfile の更新が別々に出て版もずれる", async () => {
 		publish({ plain: 4, alpine: 4 });
