@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 標準プリセットで、GitHub Actions の commit SHA 固定（`pinDigest`）の更新に `minimumReleaseAge` を適用しないようにした。固定は新しい版を取り込まず、固定対象のタグ（`v7` など）には公開日時が取れないため、`renovate/stability-days` が永久に pending になっていた。`digest` やバージョンの更新の待機は、そのまま 3 日。
 - `build-dist.yml` と `lockfile-check.yml` のシェルで、変数の展開を引用符で囲み、共有の `workflow-lint`（shellcheck の SC2086）の指摘を解消しました。
 
+### Removed
+
+- ビルド成果物 `dist/` の git 追跡と、`main` へ `dist` を直接コミットする `build-dist.yml` を廃止した。`dist` は GitHub から直接インストールするために追跡していたが、配布は npm（`release.yml` がビルドして検証）に一本化しており、追跡済みの `dist` はどこからも使われていなかった。`main` への直接 push はリポジトリの規則で拒否され、`build-dist.yml` は TypeScript 7.1.2 への更新後に失敗して `dist` が実際の出力と食い違っていた（reviewer のビルド後の作業ツリー検査も、これで中断していた）。
+- README から「GitHub から直接インストール」（`bun add --global git+https://github.com/scottlz0310/renovate-config.git`）を削除した。`dist` が無いため動かない。インストールは npm（`bunx @scottlz0310/renovate-config-init`）を使う。
+
 ## [2.8.1] - 2026-12-09
 
 > ※ `v2.8.0` は npm 未公開（`release.yml` の `package-output` 未作成による失敗）のため、変更内容はすべて `2.8.1` に統合しています。
