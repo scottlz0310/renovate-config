@@ -26,6 +26,10 @@ CI の判定は、チェックが 1 件以上あり、すべて完了してい�
 | lock file maintenance | `automerge-candidate`, `lockfile-maintenance` |
 | major                 | `major-manual-review`                         |
 
+脆弱性の修正 PR（`vulnerabilityAlerts`）は、`dependencies` の代わりに `security` が付き、上の表のラベルは更新種別に応じてそのまま加わる。minor / patch は自動マージの候補になり、major は人が確認する。`vulnerabilityAlerts.labels` に `automerge-candidate` を足す必要はない。修正 PR には公開後の待機期間（`minimumReleaseAge`）が適用されないため、minor / patch は CI が通れば待たずにマージされる。
+
+修正 PR の作成には、対象リポジトリの Dependabot alerts を有効にしておく必要がある（Renovate がアラートを読むため）。Dependabot security updates は、PR が重複し、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まるため、無効にする。npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。
+
 ### CI 失敗でスキップした PR への自動ラベル付与
 
 巡回時に CI が失敗してスキップした PR に明らかな待機・環境要因がある場合、`scripts/ci-failure-labels.js` が自動でラベルを付与する。PR 一覧で「待てば解消する赤」と「人が調査すべき赤」を区別することが目的であり、付与したラベルはマージ判定や除外条件には使わず、剥離もしない（CI が緑になればそのままオートマージされて PR が閉じるため）。
