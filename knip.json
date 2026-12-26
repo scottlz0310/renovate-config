@@ -3,6 +3,7 @@
 	"ignoreDependencies": ["lefthook", "renovate"],
 	"entry": [
 		"src/index.ts",
+		"scripts/bun-dependency-submission.js",
 		"scripts/check-lock-consistency.js",
 		"scripts/global-automerge.js",
 		"scripts/create-github-app.js",

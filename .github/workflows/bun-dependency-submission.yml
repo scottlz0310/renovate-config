@@ -1,0 +1,58 @@
+name: Bun Dependency Submission
+permissions:
+  contents: read
+
+on:
+  # 1 日 1 回送れれば足り、遅延や間引きの影響が小さいため、Cloudflare Workers ではなく schedule を使う。
+  schedule:
+    - cron: "23 17 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "送信せず、対象とパッケージ数だけを表示する"
+        type: boolean
+        default: false
+      repository:
+        description: "対象を 1 リポジトリに限定する (owner/name)。空なら App のインストール先すべて"
+        type: string
+        default: ""
+
+concurrency:
+  group: bun-dependency-submission
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: ${{ vars.GLOBAL_AUTOMERGE_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Bun
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
+
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.GLOBAL_AUTOMERGE_CLIENT_ID }}
+          private-key: ${{ secrets.GLOBAL_AUTOMERGE_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          # dependency submission API は contents: write を要求する。
+          permission-contents: write
+
+      - name: Submit bun.lock dependencies
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TARGET_REPOSITORY: ${{ inputs.repository }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$TARGET_REPOSITORY" ]; then args+=(--repo "$TARGET_REPOSITORY"); fi
+          bun scripts/bun-dependency-submission.js "${args[@]}"

@@ -43,7 +43,7 @@ CI の判定は、チェックが 1 件以上あり、すべて完了してい�
    - `Cannot access vulnerability alerts`（権限不足などの取得失敗）、`No vulnerability alerts enabled for repo`（リポジトリ側が無効）、`Vulnerability alerts are disabled`（Renovate の設定で無効）のどれもない。取得失敗とリポジトリ側の無効では `No vulnerability alerts found` も出るため、上の条件だけでは判断できない。
 5. Dependabot security updates を無効にする。有効のままだと、PR が重複するうえ、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まる。Dependabot alerts は有効のままにする。
 
-npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。
+npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。Bun の間接依存は、[bun.lock の送信](bun-dependency-submission.md)でアラートに出る。
 
 ### CI 失敗でスキップした PR への自動ラベル付与
 
