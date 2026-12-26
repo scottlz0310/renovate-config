@@ -5,7 +5,7 @@
  *
  * 使い方: GH_TOKEN=<App の installation token> bun scripts/bun-dependency-submission.js [--dry-run] [--repo owner/name]
  */
-import { resolveBunLock } from "./bun-lock-snapshot.js";
+import { encodePath, resolveBunLock } from "./bun-lock-snapshot.js";
 import { listRepositories, runGh } from "./global-automerge.js";
 
 const DETECTOR = {
@@ -36,7 +36,12 @@ export async function processRepository(repo, { gh, dryRun, now, runId }) {
 		await gh(["api", `repos/${repo}`, "--jq", ".default_branch"])
 	).trim();
 	const sha = (
-		await gh(["api", `repos/${repo}/commits/${branch}`, "--jq", ".sha"])
+		await gh([
+			"api",
+			`repos/${repo}/commits/${encodeURIComponent(branch)}`,
+			"--jq",
+			".sha",
+		])
 	).trim();
 	const { tree, truncated } = JSON.parse(
 		await gh(["api", `repos/${repo}/git/trees/${sha}?recursive=1`]),
@@ -59,7 +64,7 @@ export async function processRepository(repo, { gh, dryRun, now, runId }) {
 			"api",
 			"-H",
 			"Accept: application/vnd.github.raw+json",
-			`repos/${repo}/contents/${path}?ref=${sha}`,
+			`repos/${repo}/contents/${encodePath(path)}?ref=${sha}`,
 		]);
 		const resolved = resolveBunLock(text);
 		count += Object.keys(resolved).length;

@@ -32,13 +32,18 @@ function createResolver(packages) {
 	};
 }
 
+/** `/` で区切られた各要素を URL エンコードする。 */
+export function encodePath(path) {
+	return path.split("/").map(encodeURIComponent).join("/");
+}
+
 /** レジストリ由来なら package URL を返す。workspace / file / git などは npm の版を持たないため null。 */
 function toPackageUrl([resolution]) {
 	const at = resolution.lastIndexOf("@");
 	const name = resolution.slice(0, at);
 	const version = resolution.slice(at + 1);
 	if (at <= 0 || !/^\d+\.\d+\.\d+/.test(version)) return null;
-	return `pkg:npm/${name.replace("@", "%40")}@${encodeURIComponent(version)}`;
+	return `pkg:npm/${encodePath(name)}@${encodeURIComponent(version)}`;
 }
 
 /** 依存名と必須かどうかの組を返す。optional と peer は未インストールのことがある。 */

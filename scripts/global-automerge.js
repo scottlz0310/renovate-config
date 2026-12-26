@@ -42,7 +42,11 @@ export async function runGh(args, { input } = {}) {
 		const running = execFileAsync("gh", args, {
 			maxBuffer: 32 * 1024 * 1024,
 		});
-		if (input !== undefined) running.child.stdin.end(input);
+		if (input !== undefined) {
+			// gh が読み切る前に終了すると EPIPE になる。失敗は下の await が終了コードで拾う。
+			running.child.stdin.on("error", () => {});
+			running.child.stdin.end(input);
+		}
 		const { stdout } = await running;
 		return stdout;
 	} catch (error) {

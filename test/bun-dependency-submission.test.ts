@@ -110,6 +110,7 @@ const deps = {
 };
 
 function fakeGh({
+	branch = "main",
 	paths = ["bun.lock"],
 	truncated = false,
 	result = "SUCCESS",
@@ -129,7 +130,7 @@ function fakeGh({
 		}
 		if (target?.includes("/commits/")) return "abc123\n";
 		if (target?.includes("/contents/")) return LOCK;
-		return "main\n";
+		return `${branch}\n`;
 	});
 }
 
@@ -157,6 +158,21 @@ describe("processRepository", () => {
 			"bun.lock",
 			"tools/x/bun.lock",
 		]);
+	});
+
+	it("URL の予約文字を含むブランチ名とパスをエンコードして取得し、元の値で送る", async () => {
+		const path = "docs#examples/a b?/bun.lock";
+		const gh = fakeGh({ branch: "release#2026/x", paths: [path] });
+		await processRepository("o/r", { gh, ...deps });
+		const targets = gh.mock.calls.flatMap(([args]) => args);
+		expect(targets).toContain("repos/o/r/commits/release%232026%2Fx");
+		expect(targets).toContain(
+			"repos/o/r/contents/docs%23examples/a%20b%3F/bun.lock?ref=abc123",
+		);
+		const [[, options]] = submissions(gh);
+		const body = JSON.parse(options?.input ?? "");
+		expect(body.ref).toBe("refs/heads/release#2026/x");
+		expect(body.manifests[path].file.source_location).toBe(path);
 	});
 
 	it("dry-run では送信しない", async () => {
