@@ -33,15 +33,21 @@ export const NO_CANDIDATES = "候補 PR なし";
 const execFileAsync = promisify(execFile);
 
 /**
- * @typedef {(args: string[]) => Promise<string>} Gh gh CLI を実行して標準出力を返す。テストで差し替える。
+ * @typedef {(args: string[], options?: { input?: string }) => Promise<string>} Gh gh CLI を実行して標準出力を返す。input は標準入力に渡す。テストで差し替える。
  */
 
 /** @type {Gh} */
-export async function runGh(args) {
+export async function runGh(args, { input } = {}) {
 	try {
-		const { stdout } = await execFileAsync("gh", args, {
+		const running = execFileAsync("gh", args, {
 			maxBuffer: 32 * 1024 * 1024,
 		});
+		if (input !== undefined) {
+			// gh が読み切る前に終了すると EPIPE になる。失敗は下の await が終了コードで拾う。
+			running.child.stdin.on("error", () => {});
+			running.child.stdin.end(input);
+		}
+		const { stdout } = await running;
 		return stdout;
 	} catch (error) {
 		const stderr = error.stderr?.toString().trim();
