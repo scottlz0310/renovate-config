@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 脆弱性の修正 PR（`vulnerabilityAlerts`）に付くラベルと集中オートマージの判定（minor / patch は候補、major は対象外）をテストで固定し、Dependabot alerts を有効・security updates を無効にする前提とあわせて `docs/global-automerge.md` に記載した。設定値の変更はない。
 - opt-in プリセット `languages/nodejs-docker` を追加した。`mise.toml` と Dockerfile（`node` イメージ）の両方で Node.js の版を固定しているリポジトリで、2 つの更新を `Node.js runtime` の 1 本の PR にまとめ、同じ版にそろえる。`mise.toml` の候補は Docker Hub の公式 `node` イメージの `-alpine` タグから選び、待機期間はイメージ側の 3 日にそろえる（`node-version` の 5 日待機と公開時刻の違いで、片方だけが先に更新されて `version-lint` が失敗していた）。Dockerfile の `FROM` は `node`・`library/node`・`docker.io/node`・`docker.io/library/node`・`index.docker.io/library/node` のいずれの書き方でも対象にする（Renovate の抽出結果でパッケージ名が変わるため）。`languages/nodejs` の後ろに `extends` する。
 - `presets/default.json` で、GitHub Actions のリポジトリ参照（`action`・`workflow`）の `digest` 更新にも集中オートマージの候補ラベル（`automerge-candidate`）を付ける。待機が解けた digest の PR が、人が手でマージするまで残り続けないようにするため。Dockerfile、ワークフローが参照する Docker イメージ（`docker`・`container`・`service`）、他の manager の `digest` 更新は対象外（従来どおり人が確認する）。あわせて、ワークフローが参照する Docker イメージ（`docker`・`container`・`service`）を `GitHub Actions container images` の別グループにし、リポジトリ参照と同じ PR にならないようにした（PR のラベルは各更新の和集合のため、同じ PR だと Docker イメージの更新まで自動マージの候補になる）。
 - 共有 lint（`scottlz0310/.github` の `workflow-lint`）を、commit 時（lefthook）と CI に導入した。ワークフローの構文と意味を検査する。

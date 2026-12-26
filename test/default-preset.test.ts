@@ -9,12 +9,14 @@ import { init, reset } from "renovate/dist/util/cache/memory/index.js";
 import { GithubHttp } from "renovate/dist/util/http/github.js";
 import { applyPackageRules } from "renovate/dist/util/package-rules/index.js";
 import { ensureDependencyDashboard } from "renovate/dist/workers/repository/dependency-dashboard.js";
+import { detectVulnerabilityAlerts } from "renovate/dist/workers/repository/init/vulnerability.js";
 import { branchifyUpgrades } from "renovate/dist/workers/repository/updates/branchify.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isCandidate } from "../scripts/global-automerge.js";
 import { OPTION_PRESETS } from "../src/detector.js";
 
 const ensureIssue = vi.fn();
+const getVulnerabilityAlerts = vi.fn();
 const githubApi = platformApis.get("github");
 
 const prefix = "github>scottlz0310/renovate-config";
@@ -46,6 +48,7 @@ beforeEach(() => {
 	platformApis.set("github", {
 		...githubApi,
 		ensureIssue,
+		getVulnerabilityAlerts,
 		maxBodyLength: () => 65536,
 		massageMarkdown: (body: string) => body,
 	});
@@ -69,6 +72,7 @@ beforeEach(() => {
 		},
 	);
 	ensureIssue.mockClear();
+	getVulnerabilityAlerts.mockReset();
 });
 
 afterEach(() => {
@@ -286,6 +290,86 @@ describe("標準プリセットの入口と更新方針", () => {
 			.sort((a, b) => a.deps[0].localeCompare(b.deps[0]));
 		expect(actual).toEqual(expected);
 	});
+
+	it.each([
+		["major", "2.0.0", ["major-manual-review", "security"], false],
+		["minor", "1.1.0", ["automerge-candidate", "security"], true],
+		["patch", "1.0.1", ["automerge-candidate", "security"], true],
+	])(
+		"脆弱性修正の %s 更新 (%s) は通常更新と別の PR になり、ラベルは %j、集中オートマージ候補は %s",
+		async (updateType, fixedVersion, labels, candidate) => {
+			getVulnerabilityAlerts.mockResolvedValue([
+				{
+					security_advisory: {
+						ghsa_id: "GHSA-xxxx-xxxx-xxxx",
+						summary: "example",
+						description: "example",
+						severity: "high",
+						identifiers: [],
+						references: [],
+					},
+					security_vulnerability: {
+						package: { ecosystem: "npm", name: "vulnerable" },
+						severity: "high",
+						first_patched_version: { identifier: fixedVersion },
+					},
+				},
+			]);
+			const config = await detectVulnerabilityAlerts(
+				await resolve([prefix, `${prefix}//presets/languages/nodejs`]),
+			);
+			const npmDep = (depName: string) => ({
+				depName,
+				packageName: depName,
+				depType: "dependencies",
+				datasource: "npm",
+				versioning: "npm",
+				currentValue: "1.0.0",
+				currentVersion: "1.0.0",
+				updates: [
+					{
+						updateType,
+						newVersion: fixedVersion,
+						newValue: fixedVersion,
+						releaseTimestamp: aged(),
+					},
+				],
+			});
+			const { branches } = await branchifyUpgrades(
+				{ ...config, repoIsOnboarded: true, errors: [], warnings: [] },
+				{
+					npm: [
+						{
+							packageFile: "package.json",
+							deps: [npmDep("vulnerable"), npmDep("unrelated")],
+						},
+					],
+				},
+			);
+			const branch = branches.find(({ upgrades }) =>
+				upgrades.some(({ depName }) => depName === "vulnerable"),
+			);
+			expect(branch?.upgrades.map(({ depName }) => depName)).toEqual([
+				"vulnerable",
+			]);
+			const actual = [
+				...(branch?.labels ?? []),
+				...(branch?.addLabels ?? []),
+			].sort();
+			expect(actual).toEqual(labels);
+			expect(branch?.minimumReleaseAge).toBeNull();
+			expect(
+				isCandidate({
+					labels: actual.map((name: string) => ({ name })),
+					isDraft: false,
+					isCrossRepository: false,
+					headRefName: branch?.branchName,
+					author: { login: "app/renovate" },
+					baseRefName: "main",
+				}),
+			).toBe(candidate);
+		},
+	);
 
 	it.each([
 		["github-actions", "github-tags", "actions/checkout", true],

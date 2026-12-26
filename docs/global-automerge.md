@@ -26,6 +26,25 @@ CI の判定は、チェックが 1 件以上あり、すべて完了してい�
 | lock file maintenance | `automerge-candidate`, `lockfile-maintenance` |
 | major                 | `major-manual-review`                         |
 
+脆弱性の修正 PR（`vulnerabilityAlerts`）は、`dependencies` の代わりに `security` が付き、上の表のラベルは更新種別に応じてそのまま加わる。minor / patch は自動マージの候補になり、major は人が確認する。`vulnerabilityAlerts.labels` に `automerge-candidate` を足す必要はない。修正 PR には Renovate の公開後の待機期間（`minimumReleaseAge`）が適用されない。マージの条件は通常の PR と同じで、作業中ブランチがある場合や base に未追従の場合などはスキップされる（「[動作](#動作)」を参照）。
+
+脆弱性対応を Dependabot security updates から Renovate へ切り替えるときは、次の順に行う。Renovate がアラートを読めないと、警告を出して 0 件として扱うため、先に security updates を止めると、どちらからも修正 PR が出なくなる。
+
+1. 対象リポジトリの Dependency graph と Dependabot alerts を有効にする。
+2. Renovate App に `Dependabot alerts: Read` の権限があり、対象リポジトリにインストールされていることを確認する。組織では次のコマンドで確認できる（`read` が返ればよい）。
+
+   ```sh
+   gh api orgs/<組織名>/installations --jq '.installations[] | select(.app_slug == "renovate") | .permissions.vulnerability_alerts'
+   ```
+
+3. 対象リポジトリの `renovate.json` が `presets/default` を継承し、`vulnerabilityAlerts.enabled` を `false` で上書きしていないことを確認する。
+4. alerts を有効化した後に実行された Renovate のジョブログを **DEBUG レベル**で開き、アラートの取得に成功したことを確認する。次の両方を満たすまで、手順 5 に進まない。ログが INFO 以上しか見られない場合や、該当するログがない場合は、未確認として扱う。
+   - `GitHub vulnerability details`（アラートあり）または `No vulnerability alerts found`（0 件）がある。
+   - `Cannot access vulnerability alerts`（権限不足などの取得失敗）、`No vulnerability alerts enabled for repo`（リポジトリ側が無効）、`Vulnerability alerts are disabled`（Renovate の設定で無効）のどれもない。取得失敗とリポジトリ側の無効では `No vulnerability alerts found` も出るため、上の条件だけでは判断できない。
+5. Dependabot security updates を無効にする。有効のままだと、PR が重複するうえ、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まる。Dependabot alerts は有効のままにする。
+
+npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。
+
 ### CI 失敗でスキップした PR への自動ラベル付与
 
 巡回時に CI が失敗してスキップした PR に明らかな待機・環境要因がある場合、`scripts/ci-failure-labels.js` が自動でラベルを付与する。PR 一覧で「待てば解消する赤」と「人が調査すべき赤」を区別することが目的であり、付与したラベルはマージ判定や除外条件には使わず、剥離もしない（CI が緑になればそのままオートマージされて PR が閉じるため）。
