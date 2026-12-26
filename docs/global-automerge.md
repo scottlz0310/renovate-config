@@ -37,8 +37,11 @@ CI の判定は、チェックが 1 件以上あり、すべて完了してい�
    gh api orgs/<組織名>/installations --jq '.installations[] | select(.app_slug == "renovate") | .permissions.vulnerability_alerts'
    ```
 
-3. 有効化した後の Renovate のジョブログに、`Cannot access vulnerability alerts` の警告も `No vulnerability alerts enabled for repo` も出ていないことを確認する。
-4. Dependabot security updates を無効にする。有効のままだと、PR が重複するうえ、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まる。Dependabot alerts は有効のままにする。
+3. 対象リポジトリの `renovate.json` が `presets/default` を継承し、`vulnerabilityAlerts.enabled` を `false` で上書きしていないことを確認する。
+4. alerts を有効化した後に実行された Renovate のジョブログを **DEBUG レベル**で開き、アラートの取得に成功したことを確認する。次の両方を満たすまで、手順 5 に進まない。ログが INFO 以上しか見られない場合や、該当するログがない場合は、未確認として扱う。
+   - `GitHub vulnerability details`（アラートあり）または `No vulnerability alerts found`（0 件）がある。
+   - `Cannot access vulnerability alerts`（権限不足などの取得失敗）、`No vulnerability alerts enabled for repo`（リポジトリ側が無効）、`Vulnerability alerts are disabled`（Renovate の設定で無効）のどれもない。取得失敗とリポジトリ側の無効では `No vulnerability alerts found` も出るため、上の条件だけでは判断できない。
+5. Dependabot security updates を無効にする。有効のままだと、PR が重複するうえ、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まる。Dependabot alerts は有効のままにする。
 
 npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。
 
