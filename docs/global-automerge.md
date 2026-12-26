@@ -26,9 +26,21 @@ CI の判定は、チェックが 1 件以上あり、すべて完了してい�
 | lock file maintenance | `automerge-candidate`, `lockfile-maintenance` |
 | major                 | `major-manual-review`                         |
 
-脆弱性の修正 PR（`vulnerabilityAlerts`）は、`dependencies` の代わりに `security` が付き、上の表のラベルは更新種別に応じてそのまま加わる。minor / patch は自動マージの候補になり、major は人が確認する。`vulnerabilityAlerts.labels` に `automerge-candidate` を足す必要はない。修正 PR には公開後の待機期間（`minimumReleaseAge`）が適用されないため、minor / patch は CI が通れば待たずにマージされる。
+脆弱性の修正 PR（`vulnerabilityAlerts`）は、`dependencies` の代わりに `security` が付き、上の表のラベルは更新種別に応じてそのまま加わる。minor / patch は自動マージの候補になり、major は人が確認する。`vulnerabilityAlerts.labels` に `automerge-candidate` を足す必要はない。修正 PR には Renovate の公開後の待機期間（`minimumReleaseAge`）が適用されない。マージの条件は通常の PR と同じで、作業中ブランチがある場合や base に未追従の場合などはスキップされる（「[動作](#動作)」を参照）。
 
-修正 PR の作成には、対象リポジトリの Dependabot alerts を有効にしておく必要がある（Renovate がアラートを読むため）。Dependabot security updates は、PR が重複し、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まるため、無効にする。npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。
+脆弱性対応を Dependabot security updates から Renovate へ切り替えるときは、次の順に行う。Renovate がアラートを読めないと、警告を出して 0 件として扱うため、先に security updates を止めると、どちらからも修正 PR が出なくなる。
+
+1. 対象リポジトリの Dependency graph と Dependabot alerts を有効にする。
+2. Renovate App に `Dependabot alerts: Read` の権限があり、対象リポジトリにインストールされていることを確認する。組織では次のコマンドで確認できる（`read` が返ればよい）。
+
+   ```sh
+   gh api orgs/<組織名>/installations --jq '.installations[] | select(.app_slug == "renovate") | .permissions.vulnerability_alerts'
+   ```
+
+3. 有効化した後の Renovate のジョブログに、`Cannot access vulnerability alerts` の警告も `No vulnerability alerts enabled for repo` も出ていないことを確認する。
+4. Dependabot security updates を無効にする。有効のままだと、PR が重複するうえ、`dependabot/` ブランチが作業中ブランチと判定されて自動マージが止まる。Dependabot alerts は有効のままにする。
+
+npm / pnpm / bun / Cargo の間接依存には修正 PR が作られないので、lock file maintenance か手動で更新する。
 
 ### CI 失敗でスキップした PR への自動ラベル付与
 
