@@ -101,6 +101,12 @@ Actions の「Global Automerge」を手動実行する。`dry_run` を有効に�
 
 結果は実行ページの Summary に表で出る。候補 PR が無いリポジトリは件数にまとめ、マージした PR、スキップの理由、エラーだけを一覧にする。詳細は「Merge at most one Renovate PR per repository」ステップのログにある。
 
+## lock file maintenance の予定
+
+`presets/default.json` で、日本時間の月曜の終日（`"schedule": ["on monday"]`）に PR を作成できるようにしている。Renovate の既定（月曜 0〜4 時）では、Mend の定期ジョブの待ち時間（数十分〜約 10 時間）で時間帯を逃し、その週の PR が作られないことがあった。
+
+`schedule` は作成してよい時間帯の指定で、Renovate を起動するものではない。予定を待たずに作成するには、Dependency Dashboard の「Awaiting Schedule」でチェックを入れる。
+
 ## lock file maintenance を自動マージする前提
 
 lock file maintenance は `minimumReleaseAge` を無効にしており、公開直後の版を取り込める。自動マージの対象にするリポジトリでは、パッケージマネージャ側の最小リリース経過日数を 3 日で有効にする。

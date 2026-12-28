@@ -9,7 +9,7 @@
   "schedule": [],
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
-  "lockFileMaintenance": {"minimumReleaseAge": null},
+  "lockFileMaintenance": {"minimumReleaseAge": null, "schedule": ["on monday"]},
   "separateMinorPatch": true,
   "rangeStrategy": "bump",
   "prConcurrentLimit": 10,
