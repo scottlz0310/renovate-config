@@ -103,7 +103,7 @@ Actions の「Global Automerge」を手動実行する。`dry_run` を有効に�
 
 ## lock file maintenance の予定
 
-`presets/default.json` で、日本時間の月曜の終日（`"schedule": ["on monday"]`）に PR を作成できるようにしている。Renovate の既定（月曜 0〜4 時）では、Mend の定期ジョブの待ち時間（数十分〜約 10 時間）で時間帯を逃し、その週の PR が作られないことがあった。
+`presets/default.json` で、日本時間の月曜の終日（`"schedule": ["* * * * 1"]`）に PR を作成できるようにしている。Renovate の既定（月曜 0〜4 時）では、Mend の定期ジョブの待ち時間（数十分〜約 10 時間）で時間帯を逃し、その週の PR が作られないことがあった。
 
 `schedule` は作成してよい時間帯の指定で、Renovate を起動するものではない。予定を待たずに作成するには、Dependency Dashboard の「Awaiting Schedule」でチェックを入れる。
 
