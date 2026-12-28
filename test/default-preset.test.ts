@@ -10,6 +10,7 @@ import { GithubHttp } from "renovate/dist/util/http/github.js";
 import { applyPackageRules } from "renovate/dist/util/package-rules/index.js";
 import { ensureDependencyDashboard } from "renovate/dist/workers/repository/dependency-dashboard.js";
 import { detectVulnerabilityAlerts } from "renovate/dist/workers/repository/init/vulnerability.js";
+import { isScheduledNow } from "renovate/dist/workers/repository/update/branch/schedule.js";
 import { branchifyUpgrades } from "renovate/dist/workers/repository/updates/branchify.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isCandidate } from "../scripts/global-automerge.js";
@@ -135,6 +136,32 @@ describe("標準プリセットの入口と更新方針", () => {
 				groupName: "GitHub Actions",
 			});
 			expect(config.lockFileMaintenance.minimumReleaseAge).toBeNull();
+		},
+	);
+
+	it.each([
+		["日曜 23:59", "2026-12-27T14:59:00Z", false],
+		["月曜 00:00", "2026-12-27T15:00:00Z", true],
+		["月曜 04:00", "2026-12-27T19:00:00Z", true],
+		["月曜 12:00", "2026-12-28T03:00:00Z", true],
+		["月曜 23:59", "2026-12-28T14:59:00Z", true],
+		["火曜 00:00", "2026-12-28T15:00:00Z", false],
+	])(
+		"lock file maintenance は日本時間の月曜の終日だけ作成できる: %s",
+		async (_label, now, expected) => {
+			// 言語・パッケージマネージャのプリセットを重ねても予定が残ることも確認する
+			const config = await resolve([
+				prefix,
+				`${prefix}//presets/languages/nodejs`,
+				`${prefix}//presets/package-managers/bun`,
+			]);
+			const maintenance = mergeChildConfig(config, config.lockFileMaintenance);
+			vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+			try {
+				expect(isScheduledNow(maintenance)).toBe(expected);
+			} finally {
+				vi.useRealTimers();
+			}
 		},
 	);
 
