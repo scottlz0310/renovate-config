@@ -165,6 +165,114 @@ describe("selectMergeTarget", () => {
 		expect(result.priority).toBe(1);
 	});
 
+	const failed = { ...ok, conclusion: "FAILURE" };
+	const running = { ...ok, status: "IN_PROGRESS", conclusion: "" };
+	const queued = { ...ok, status: "QUEUED", conclusion: "" };
+	const statusPending = {
+		__typename: "StatusContext",
+		context: "external/ci",
+		state: "PENDING",
+	};
+	const stabilityPending = {
+		__typename: "StatusContext",
+		context: "renovate/stability-days",
+		state: "PENDING",
+	};
+	const labeled = (label: string, rollup: unknown[], number = 1) =>
+		pr({
+			number,
+			labels: [{ name: "automerge-candidate" }, { name: label }],
+			statusCheckRollup: rollup,
+		});
+
+	it.each([
+		["kotlin-toolchain-incompatible", [failed]],
+		["transient-ci-failure", [ok, failed]],
+		["minimum-release-age", [ok, stabilityPending]],
+		["minimum-release-age", [failed, stabilityPending]],
+	])(
+		"%s で止まっている個別更新だけなら、lockfile maintenance を選ぶ",
+		async (label, rollup) => {
+			const result = await selectMergeTarget(
+				[labeled(label, rollup), lockfile()],
+				upToDate,
+			);
+			expect(result.target?.number).toBe(99);
+			expect(result.priority).toBe(2);
+			// 待たない PR も診断と結果表示の対象に残す
+			expect(result.skipped).toEqual([
+				{ number: 1, reason: "CI が未完了または失敗" },
+			]);
+		},
+	);
+
+	it.each([
+		[
+			"ラベルが残っていても CI が実行中",
+			[labeled("kotlin-toolchain-incompatible", [ok, running])],
+		],
+		[
+			"失敗したジョブと実行中のジョブが混在",
+			[labeled("transient-ci-failure", [failed, running])],
+		],
+		[
+			"失敗したジョブとキュー待ちのジョブが混在",
+			[labeled("transient-ci-failure", [failed, queued])],
+		],
+		[
+			"失敗したジョブと保留中のコミットステータスが混在",
+			[labeled("transient-ci-failure", [failed, statusPending])],
+		],
+		[
+			"stability-days の保留と実行中のジョブが混在",
+			[labeled("minimum-release-age", [stabilityPending, running])],
+		],
+		["待機ラベルのない CI 失敗", [pr({ statusCheckRollup: [failed] })]],
+		["分類ラベルだけの CI 失敗", [labeled("kotlin-toolchain", [failed])]],
+		[
+			"止まっている PR と通常の PR が混在",
+			[
+				labeled("kotlin-toolchain-incompatible", [failed]),
+				pr({ number: 2, statusCheckRollup: [running] }),
+			],
+		],
+	])("%s なら、lockfile maintenance を選ばない", async (_name, individual) => {
+		const result = await selectMergeTarget(
+			[...individual, lockfile()],
+			upToDate,
+		);
+		expect(result.target).toBeNull();
+		expect(result.priority).toBe(1);
+	});
+
+	it("ラベルが残っていても CI が成功していれば、個別更新を先に選ぶ", async () => {
+		const result = await selectMergeTarget(
+			[labeled("kotlin-toolchain-incompatible", [ok]), lockfile()],
+			upToDate,
+		);
+		expect(result.target?.number).toBe(1);
+		expect(result.priority).toBe(1);
+	});
+
+	it.each([
+		["lockfile maintenance が無い", [], 1],
+		[
+			"lockfile maintenance も CI 失敗",
+			[lockfile({ statusCheckRollup: [failed] })],
+			2,
+		],
+	])(
+		"止まっている個別更新があり、%s なら何も選ばない",
+		async (_name, others, priority) => {
+			const result = await selectMergeTarget(
+				[labeled("transient-ci-failure", [failed]), ...others],
+				upToDate,
+			);
+			expect(result.target).toBeNull();
+			expect(result.priority).toBe(priority);
+		},
+	);
+
 	it("個別更新が無ければ lockfile maintenance を選ぶ", async () => {
 		const result = await selectMergeTarget([lockfile()], upToDate);
 		expect(result.target?.number).toBe(99);
