@@ -120,14 +120,23 @@ export function hasDiagnosableCheckIssue(rollup) {
 	);
 }
 
+/** 結果がまだ出ていないチェックか。日数の経過を待つだけの stability-days は含めない。 */
+function isRunningCheck(check) {
+	return check.__typename === "StatusContext"
+		? ["PENDING", "EXPECTED"].includes(check.state) &&
+				!isStabilityDaysWaiting(check)
+		: check.status !== "COMPLETED";
+}
+
 /**
  * 待機・環境要因で止まっている PR か。
- * ラベルは原因の解消後も残るため、現在の CI に失敗か待機の保留があることも条件にする。
+ * ラベルは原因の解消後も残るため、現在の CI が失敗か待機の保留で確定していることも条件にする。
  */
 export function isWaitingOnKnownCause(pr) {
 	return (
 		pr.labels.some((label) => WAITING_LABELS.includes(label.name)) &&
-		hasDiagnosableCheckIssue(pr.statusCheckRollup)
+		hasDiagnosableCheckIssue(pr.statusCheckRollup) &&
+		!pr.statusCheckRollup.some(isRunningCheck)
 	);
 }
 

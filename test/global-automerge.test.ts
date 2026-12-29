@@ -167,6 +167,12 @@ describe("selectMergeTarget", () => {
 
 	const failed = { ...ok, conclusion: "FAILURE" };
 	const running = { ...ok, status: "IN_PROGRESS", conclusion: "" };
+	const queued = { ...ok, status: "QUEUED", conclusion: "" };
+	const statusPending = {
+		__typename: "StatusContext",
+		context: "external/ci",
+		state: "PENDING",
+	};
 	const stabilityPending = {
 		__typename: "StatusContext",
 		context: "renovate/stability-days",
@@ -183,6 +189,7 @@ describe("selectMergeTarget", () => {
 		["kotlin-toolchain-incompatible", [failed]],
 		["transient-ci-failure", [ok, failed]],
 		["minimum-release-age", [ok, stabilityPending]],
+		["minimum-release-age", [failed, stabilityPending]],
 	])(
 		"%s で止まっている個別更新だけなら、lockfile maintenance を選ぶ",
 		async (label, rollup) => {
@@ -203,6 +210,22 @@ describe("selectMergeTarget", () => {
 		[
 			"ラベルが残っていても CI が実行中",
 			[labeled("kotlin-toolchain-incompatible", [ok, running])],
+		],
+		[
+			"失敗したジョブと実行中のジョブが混在",
+			[labeled("transient-ci-failure", [failed, running])],
+		],
+		[
+			"失敗したジョブとキュー待ちのジョブが混在",
+			[labeled("transient-ci-failure", [failed, queued])],
+		],
+		[
+			"失敗したジョブと保留中のコミットステータスが混在",
+			[labeled("transient-ci-failure", [failed, statusPending])],
+		],
+		[
+			"stability-days の保留と実行中のジョブが混在",
+			[labeled("minimum-release-age", [stabilityPending, running])],
 		],
 		["待機ラベルのない CI 失敗", [pr({ statusCheckRollup: [failed] })]],
 		["分類ラベルだけの CI 失敗", [labeled("kotlin-toolchain", [failed])]],
