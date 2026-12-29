@@ -72,7 +72,7 @@
       "addLabels": ["automerge-candidate"]
     },
     {
-      "description": "Lock file maintenance is merged by the central workflow only after all individual updates are done",
+      "description": "Lock file maintenance is merged by the central workflow only after the individual updates are done, except those stuck on a known cause (see docs/global-automerge.md)",
       "matchUpdateTypes": ["lockFileMaintenance"],
       "addLabels": ["automerge-candidate", "lockfile-maintenance"]
     },

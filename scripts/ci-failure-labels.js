@@ -2,8 +2,8 @@
  * オートマージ巡回で CI 失敗によりスキップされた PR の原因を診断し、
  * 明らかな待機・環境要因に該当する場合のみラベルを自動付与する。
  *
- * 付与したラベルはマージ判定や除外条件には使わず、剥離もしない
- * （CI が緑になればそのままオートマージされて PR が閉じるため）。
+ * 付与したラベルは剥離しない（CI が緑になればそのままオートマージされて PR が閉じるため）。
+ * PR 自体のマージ可否には使わず、lock file maintenance を待たせるかの判定にだけ使う。
  */
 
 export const LABEL_MINIMUM_RELEASE_AGE = "minimum-release-age";
@@ -64,6 +64,9 @@ const FAILURE_TEXT_RULES = [
 	},
 ];
 
+/** このスクリプトが付ける、待機・環境要因を示すラベル。検出ルールから導き、追加漏れを防ぐ。 */
+const WAITING_LABELS = FAILURE_TEXT_RULES.map(({ label }) => label);
+
 export function stripAnsi(text) {
 	return text.replace(ANSI_ESCAPE, "");
 }
@@ -114,6 +117,17 @@ export function hasDiagnosableCheckIssue(rollup) {
 			isStabilityDaysWaiting(check) ||
 			isFailedStatusContext(check) ||
 			isFailedCheckRun(check),
+	);
+}
+
+/**
+ * 待機・環境要因で止まっている PR か。
+ * ラベルは原因の解消後も残るため、現在の CI に失敗か待機の保留があることも条件にする。
+ */
+export function isWaitingOnKnownCause(pr) {
+	return (
+		pr.labels.some((label) => WAITING_LABELS.includes(label.name)) &&
+		hasDiagnosableCheckIssue(pr.statusCheckRollup)
 	);
 }
 

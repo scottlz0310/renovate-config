@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 import {
 	addLabelsToPr,
 	diagnoseFailureLabels,
+	isWaitingOnKnownCause,
 	PASSING_CONCLUSIONS,
 	RENOVATE_AUTHOR,
 } from "./ci-failure-labels.js";
@@ -108,6 +109,7 @@ function notReadyReason(pr) {
 /**
  * マージ対象を最大 1 本選ぶ。
  * 個別更新（Priority 1）が 1 本でも open なら lockfile maintenance（Priority 2）は選ばない。
+ * ただし、待機・環境要因で止まっている個別更新は、いつ解消するか分からないため待たない。
  * 先頭の PR が CI 失敗でも後続が詰まらないよう、マージ可能な最古の PR を選ぶ。
  *
  * @param {object[]} prs
@@ -118,24 +120,28 @@ export async function selectMergeTarget(prs, isUpToDate) {
 		.filter(isCandidate)
 		.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 	const individual = candidates.filter((pr) => !hasLabel(pr, LABEL_LOCKFILE));
-	const priority = individual.length > 0 ? 1 : 2;
-	const pool =
-		priority === 1
-			? individual
-			: candidates.filter((pr) => hasLabel(pr, LABEL_LOCKFILE));
+	const lockfile = candidates.filter((pr) => hasLabel(pr, LABEL_LOCKFILE));
+	const pools = [{ priority: 1, prs: individual }];
+	if (individual.every(isWaitingOnKnownCause)) {
+		pools.push({ priority: 2, prs: lockfile });
+	}
 
 	const skipped = [];
-	for (const pr of pool) {
-		const reason = notReadyReason(pr);
-		if (reason) {
-			skipped.push({ number: pr.number, reason });
-		} else if (await isUpToDate(pr)) {
-			return { target: pr, priority, skipped };
-		} else {
-			skipped.push({ number: pr.number, reason: "base に未追従" });
+	let lastPriority = 1;
+	for (const { priority, prs: pool } of pools) {
+		if (pool.length > 0) lastPriority = priority;
+		for (const pr of pool) {
+			const reason = notReadyReason(pr);
+			if (reason) {
+				skipped.push({ number: pr.number, reason });
+			} else if (await isUpToDate(pr)) {
+				return { target: pr, priority, skipped };
+			} else {
+				skipped.push({ number: pr.number, reason: "base に未追従" });
+			}
 		}
 	}
-	return { target: null, priority, skipped, candidateCount: pool.length };
+	return { target: null, priority: lastPriority, skipped };
 }
 
 const PR_FIELDS = [
