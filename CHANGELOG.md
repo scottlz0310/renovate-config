@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `languages/go` に `gomodUpdateImportPaths` を追加した。Go モジュールのメジャー更新で import のパスも書き換え、`go mod tidy` も実行する。これまでは `go.mod` に新しい版が追加されるだけで、`go mod tidy -diff` を検査する CI が失敗していた（scottlz0310/review-raven#218）。API の破壊的変更への対応は、引き続き手作業で行う。
 - 標準プリセットの lock file maintenance の予定を、Renovate の既定（月曜 0〜4 時）から月曜の終日（日本時間）に広げた。Mend の定期ジョブの待ち時間で 4 時間の枠を逃し、2026-12-21 と 12-28 の 2 週続けて PR が作られず、間接依存の脆弱性の修正が遅れていた。
 - 標準プリセットで、GitHub Actions の commit SHA 固定（`pinDigest`）の更新に `minimumReleaseAge` を適用しないようにした。固定は新しい版を取り込まず、固定対象のタグ（`v7` など）には公開日時が取れないため、`renovate/stability-days` が永久に pending になっていた。`digest` やバージョンの更新の待機は、そのまま 3 日。
 - 標準プリセットで、GitHub Actions の `digest` 更新（`v7` などの移動タグが指すコミットの更新）が `renovate/stability-days` で永久に pending になる問題を直した。移動タグには公開日時が取れないため、`minimumReleaseAgeBehaviour: "timestamp-optional"` を指定し、公開日時が取れる更新は従来どおり 3 日待ち、取れない更新は待たずに通す。対象は GitHub Actions のリポジトリ参照（`action`・`workflow`）に限り、Dockerfile と、ワークフローが参照する Docker イメージ（`docker`・`container`・`service`）の digest 更新は従来どおり公開日時を必須とする（公開日時を返さないレジストリで待機を迂回しないため）。

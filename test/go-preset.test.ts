@@ -12,6 +12,7 @@ interface RegexCustomManager {
 }
 
 interface GoPreset {
+	postUpdateOptions: string[];
 	customManagers: RegexCustomManager[];
 }
 
@@ -32,6 +33,15 @@ function extract(content: string) {
 }
 
 describe("languages/go preset", () => {
+	// Renovate は major 更新のとき、gomodUpdateImportPaths がないと
+	// import の書き換えに加えて go mod tidy も省略する。
+	it("updates import paths and tidies modules on major updates", () => {
+		expect(preset.postUpdateOptions).toEqual([
+			"gomodTidy",
+			"gomodUpdateImportPaths",
+		]);
+	});
+
 	it.each([".github/workflows/ci.yml", ".github/workflows/security.yaml"])(
 		"matches GitHub Actions workflow %s",
 		(fileName) => {
